@@ -1,4 +1,7 @@
-# GitHub launch checklist — Orion 1.7.0
+# GitHub launch checklist — Orion Lumen 1.8.0
+
+**Brand:** Orion Lumen · **Tagline:** Clarity before capital  
+**Git:** commit `1f1b357` · tag `v1.8.0` (local) — push when ready
 
 ## Secrets (do this first)
 
