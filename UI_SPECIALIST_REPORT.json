@@ -1,0 +1,116 @@
+{
+  "created_at": "2026-08-02T15:19:30+00:00",
+  "role": "UI specialist bot (fintech/trading apps)",
+  "ux_score_current": 5.2,
+  "references": {
+    "Coinbase": [
+      "Huge balance hero",
+      "Few primary CTAs",
+      "Progressive disclosure",
+      "Soft cards"
+    ],
+    "Revolut": [
+      "Clean density",
+      "Segmented modes",
+      "Strong typography hierarchy"
+    ],
+    "Binance Lite": [
+      "Hide pro tools",
+      "One buy button path",
+      "Status chips not walls of text"
+    ],
+    "3Commas": [
+      "Bot cards",
+      "Risk fields grouped",
+      "Clear paper vs live"
+    ],
+    "Apple/Fintech": [
+      "8pt spacing",
+      "Limited accent colors",
+      "Empty states with CTA"
+    ]
+  },
+  "file_stats": {
+    "html_chars": 14597,
+    "css_chars": 12639,
+    "js_chars": 42676,
+    "sections": 8
+  },
+  "issues": [
+    {
+      "severity": "major",
+      "area": "actions",
+      "title": "Button overload",
+      "detail": "Too many equal-weight buttons compete for attention.",
+      "proposal": "1 primary, 1 secondary, rest in overflow/More."
+    },
+    {
+      "severity": "minor",
+      "area": "wallet",
+      "title": "Wallet details behind extra click",
+      "detail": "Coinbase shows net worth always.",
+      "proposal": "Always-visible balance hero; details expand in place."
+    },
+    {
+      "severity": "major",
+      "area": "desktop",
+      "title": "Two desktop shortcuts confuse users",
+      "detail": "Open + Stop icons look like two apps.",
+      "proposal": "ONE Desktop shortcut only; Stop lives inside the app header."
+    }
+  ],
+  "redesign_proposals": [
+    {
+      "id": "U1",
+      "priority": "P0",
+      "change": "Single Desktop shortcut; remove Stop from Desktop",
+      "owner": "install.ps1"
+    },
+    {
+      "id": "U2",
+      "priority": "P0",
+      "change": "Redesign shell: balance hero, 2 primary CTAs, glass cards, Inter font",
+      "owner": "index.html + style.css"
+    },
+    {
+      "id": "U3",
+      "priority": "P0",
+      "change": "Collapse connect form when wallet connected; show chip + change link",
+      "owner": "app.js + index.html"
+    },
+    {
+      "id": "U4",
+      "priority": "P1",
+      "change": "Group Ideas | Trade as main stage; put DCA/Cross/Advanced in tabs/accordion",
+      "owner": "index.html + app.js"
+    },
+    {
+      "id": "U5",
+      "priority": "P1",
+      "change": "Replace raw pre dumps with soft panels; keep one activity log in More",
+      "owner": "index.html + style.css"
+    },
+    {
+      "id": "U6",
+      "priority": "P1",
+      "change": "Idea cards: clearer hierarchy, primary Start on top idea only",
+      "owner": "app.js"
+    },
+    {
+      "id": "U7",
+      "priority": "P2",
+      "change": "Empty states with illustration text and single CTA",
+      "owner": "app.js"
+    }
+  ],
+  "audits_required": [
+    "Visual: contrast AA on badges and muted text",
+    "Click path: Connect \u2192 Best ideas \u2192 Start top \u2264 3 clicks when wallet saved",
+    "No second Desktop Stop shortcut after install",
+    "Responsive: single column under 900px",
+    "LIVE badge never same color as PAPER",
+    "Keyboard: primary buttons reachable; forms labeled"
+  ],
+  "target_ux_score": 8.5,
+  "narrative": "Current UI scores ~5.2/10 \u2014 functional but basic. Competitors win with hierarchy (big money number), fewer buttons, and progressive disclosure. Implement U1\u2013U6 then re-audit."
+}

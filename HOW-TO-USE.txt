@@ -1,0 +1,34 @@
+ORION LUMEN v1.8 — HOW TO USE
+=============================
+
+MISSION
+  Clarity before capital.
+  See full wallet truth, Grok ideas, and risk before any capital moves.
+  You stay in control. See everything. Move nothing until you say so.
+
+WHAT IT DOES
+  1) Connect wallet (Demo offline, or MetaMask/xPortal public address, or CEX API)
+  2) Multi-chain: MultiversX auto + linked BTC address (bc1...)
+  3) Grok/rules money ideas — YOU approve
+  4) Sticky strip: total est. / free cash / open P&L / mode
+  5) Charts, wallet pie, portfolio line (total $ over time)
+  6) DCA, cross-exchange, exports CSV/Excel/PDF
+  7) LIVE: type LIVE · xPortal signs · CEX needs trade-only keys
+
+INSTALL
+  INSTALL.bat  (Python 3.11+)
+  Desktop shortcut: Orion
+
+OPEN / STOP
+  Open: Desktop "Orion"
+  Stop: inside app
+
+FIRST SESSION
+  1. Connect Demo (or xPortal)
+  2. Best ideas -> Start paper
+  3. Wallet for full multi-chain view
+  4. LIVE only when you mean it
+
+NEVER paste seed phrases or passwords.
+
+NOT FINANCIAL ADVICE — experimental software.

@@ -1,0 +1,343 @@
+{
+  "persona": "Alex \u2014 retail user comparing to Binance/3Commas/Coinbase",
+  "product": "Orion",
+  "version": "1.7.0",
+  "created_at": "2026-08-02T16:53:52+00:00",
+  "ux_score": 10.0,
+  "narrative": "Alex (customer): **Orion 1.7.0** rates **10.0/10**. Trust UX (sticky strip, LIVE modal, receipts, desktop toasts, coach) plus charts with RSI/volume, paper backtest, and unattended paper DCA script make this feel complete for a careful retail desk. I'd still keep LIVE tiny; cross-exchange residual risk is clear and acceptable.",
+  "what_works": [
+    "Full wallet value / holdings / history is available.",
+    "Wallet connected for review.",
+    "Grok API connected.",
+    "LIVE risk modal + type LIVE",
+    "Trade receipts after fills",
+    "Sticky portfolio strip",
+    "Candles + ranges + SL/TP",
+    "Chart RSI + volume toggles",
+    "Trailing stop %",
+    "DCA daily/weekly/monthly",
+    "Windows toasts on SL/TP + LIVE",
+    "Paper backtest RSI/SMA",
+    "Unattended paper DCA script",
+    "First-run 3-step coach",
+    "EVM multi-chain balances",
+    "Cross residual risk + sell retry",
+    "LIVE order journal",
+    "Cross-exchange LIVE can never be fully atomic (accepted residual)",
+    "One-screen desktop is simpler than Binance for beginners.",
+    "Manual approve of Grok ideas is safer than fully auto bots.",
+    "Paper-first + LIVE caps is the right default for retail.",
+    "xPortal guided LIVE (sign in wallet, no seeds) is a differentiator."
+  ],
+  "issues": [
+    {
+      "severity": "minor",
+      "area": "alerts",
+      "title": "No mobile Telegram alerts yet",
+      "detail": "Desktop toast works; phone push would match Binance app.",
+      "suggestion": "Optional Telegram bot token in Settings."
+    },
+    {
+      "severity": "minor",
+      "area": "bots",
+      "title": "Unattended DCA is PC-on paper only",
+      "detail": "Not a cloud bot \u2014 PC must be on + script scheduled.",
+      "suggestion": "Document schtasks in HOW-TO-USE."
+    }
+  ],
+  "must_fix": [],
+  "quick_wins": [
+    "First-run coach: Demo \u2192 Best ideas \u2192 Start paper",
+    "Windows toast on SL/TP close",
+    "Cross-trade residual risk banner always on",
+    "DCA 'only while app open' badge"
+  ],
+  "competitive_gaps": [
+    {
+      "vs": "Binance",
+      "gap": "order book UI",
+      "they_have": [
+        "Full spot/futures order book",
+        "Native wallet balances per asset"
+      ]
+    },
+    {
+      "vs": "Binance",
+      "gap": "real deposit/withdraw",
+      "they_have": [
+        "Full spot/futures order book",
+        "Native wallet balances per asset"
+      ]
+    },
+    {
+      "vs": "Binance",
+      "gap": "futures",
+      "they_have": [
+        "Full spot/futures order book",
+        "Native wallet balances per asset"
+      ]
+    },
+    {
+      "vs": "Binance",
+      "gap": "mobile app",
+      "they_have": [
+        "Full spot/futures order book",
+        "Native wallet balances per asset"
+      ]
+    },
+    {
+      "vs": "Coinbase",
+      "gap": "fiat on-ramp",
+      "they_have": [
+        "Simple buy UI",
+        "Clear portfolio pie"
+      ]
+    },
+    {
+      "vs": "Coinbase",
+      "gap": "formal tax forms",
+      "they_have": [
+        "Simple buy UI",
+        "Clear portfolio pie"
+      ]
+    },
+    {
+      "vs": "Coinbase",
+      "gap": "mobile",
+      "they_have": [
+        "Simple buy UI",
+        "Clear portfolio pie"
+      ]
+    },
+    {
+      "vs": "3Commas",
+      "gap": "grid bot",
+      "they_have": [
+        "SmartTrade with SL/TP trailing",
+        "DCA bots"
+      ]
+    },
+    {
+      "vs": "3Commas",
+      "gap": "signal marketplace",
+      "they_have": [
+        "SmartTrade with SL/TP trailing",
+        "DCA bots"
+      ]
+    },
+    {
+      "vs": "3Commas",
+      "gap": "cloud unattended bots",
+      "they_have": [
+        "SmartTrade with SL/TP trailing",
+        "DCA bots"
+      ]
+    },
+    {
+      "vs": "Cryptohopper",
+      "gap": "marketplace",
+      "they_have": [
+        "Marketplace strategies",
+        "backtesting"
+      ]
+    },
+    {
+      "vs": "Cryptohopper",
+      "gap": "copy trading",
+      "they_have": [
+        "Marketplace strategies",
+        "backtesting"
+      ]
+    },
+    {
+      "vs": "TradingView",
+      "gap": "drawing tools",
+      "they_have": [
+        "Charts",
+        "alerts"
+      ]
+    },
+    {
+      "vs": "TradingView",
+      "gap": "pine scripts",
+      "they_have": [
+        "Charts",
+        "alerts"
+      ]
+    },
+    {
+      "vs": "TradingView",
+      "gap": "mobile push",
+      "they_have": [
+        "Charts",
+        "alerts"
+      ]
+    },
+    {
+      "vs": "MetaMask / xPortal",
+      "gap": "full WC v2 sign-in-relay",
+      "they_have": [
+        "On-chain balance read",
+        "dApp connect"
+      ]
+    }
+  ],
+  "competitors": {
+    "Binance": {
+      "strengths": [
+        "Full spot/futures order book",
+        "Native wallet balances per asset",
+        "Deposit/withdraw history",
+        "Order history filters"
+      ],
+      "we_have": [
+        "spot practice",
+        "API live path",
+        "manual orders",
+        "trade history",
+        "exports"
+      ],
+      "we_missing": [
+        "order book UI",
+        "real deposit/withdraw",
+        "futures",
+        "mobile app"
+      ]
+    },
+    "Coinbase": {
+      "strengths": [
+        "Simple buy UI",
+        "Clear portfolio pie",
+        "Recurring buys",
+        "Tax/export"
+      ],
+      "we_have": [
+        "simple one-screen",
+        "manual buy",
+        "CSV/Excel/PDF",
+        "pie + histogram",
+        "DCA"
+      ],
+      "we_missing": [
+        "fiat on-ramp",
+        "formal tax forms",
+        "mobile"
+      ]
+    },
+    "3Commas": {
+      "strengths": [
+        "SmartTrade with SL/TP trailing",
+        "DCA bots",
+        "Grid bots",
+        "Multi-exchange portfolio",
+        "Signal bots"
+      ],
+      "we_have": [
+        "paper trading",
+        "SL/TP auto-close",
+        "trailing stop",
+        "DCA daily/weekly/monthly",
+        "multi-exchange arb",
+        "Grok ideas + manual approve"
+      ],
+      "we_missing": [
+        "grid bot",
+        "signal marketplace",
+        "cloud unattended bots"
+      ]
+    },
+    "Cryptohopper": {
+      "strengths": [
+        "Marketplace strategies",
+        "backtesting",
+        "copy trading"
+      ],
+      "we_have": [
+        "Grok discretionary strategies",
+        "research scores",
+        "paper first",
+        "paper backtest RSI/SMA"
+      ],
+      "we_missing": [
+        "marketplace",
+        "copy trading"
+      ]
+    },
+    "TradingView": {
+      "strengths": [
+        "Charts",
+        "alerts",
+        "pine scripts",
+        "broker integration"
+      ],
+      "we_have": [
+        "candlestick charts 1d\u2013all",
+        "SL/TP overlays",
+        "RSI + volume on chart",
+        "desktop toasts"
+      ],
+      "we_missing": [
+        "drawing tools",
+        "pine scripts",
+        "mobile push"
+      ]
+    },
+    "MetaMask / xPortal": {
+      "strengths": [
+        "On-chain balance read",
+        "dApp connect",
+        "token list",
+        "tx history"
+      ],
+      "we_have": [
+        "address connect",
+        "xPortal sync + ESDT",
+        "guided LIVE intents",
+        "WalletConnect/hook path",
+        "EVM multi-chain ETH/BSC/Polygon balances"
+      ],
+      "we_missing": [
+        "full WC v2 sign-in-relay"
+      ]
+    }
+  },
+  "improvement_plan": [
+    {
+      "priority": "shipped",
+      "item": "Windows toast on SL/TP + LIVE",
+      "status": "ship"
+    },
+    {
+      "priority": "shipped",
+      "item": "Paper backtest RSI/SMA UI",
+      "status": "ship"
+    },
+    {
+      "priority": "shipped",
+      "item": "Chart RSI + volume toggles",
+      "status": "ship"
+    },
+    {
+      "priority": "shipped",
+      "item": "Task Scheduler paper DCA script",
+      "status": "ship"
+    },
+    {
+      "priority": "shipped",
+      "item": "First-run coach + multi-chain EVM",
+      "status": "ship"
+    },
+    {
+      "priority": "P2",
+      "item": "Optional Telegram mobile alerts",
+      "status": "later"
+    },
+    {
+      "priority": "P2",
+      "item": "Cloud unattended (out of desktop scope)",
+      "status": "later"
+    }
+  ],
+  "would_pay": true,
+  "source": "heuristic_customer_bot_orion_1_6"
+}

@@ -1,0 +1,81 @@
+{
+  "chosen": {
+    "id": "B",
+    "product_name": "Orion",
+    "product_full": "Orion Lumen",
+    "tagline": "Clarity before capital",
+    "mission": "Named for the hunter's constellation and lumen \u2014 clear light. Orion Lumen shows full wallet truth, Grok ideas, and risk in plain view before any capital moves. You stay in control.",
+    "ui_promise": "See everything. Move nothing until you say so.",
+    "tone": "clarity / trust",
+    "lumen_angle": "Lumen = transparency of balances, risk, and LIVE gates"
+  },
+  "all_proposals": [
+    {
+      "id": "A",
+      "product_name": "Orion",
+      "product_full": "Orion \u2014 Guided Crypto Desk",
+      "tagline": "Hunt with light, not haste",
+      "mission": "Orion is your fixed star for careful crypto: practice in paper light first, approve every trade, and only step into LIVE when the path is clear.",
+      "ui_promise": "Navigation over noise \u2014 approve-first desk for people who refuse black-box bots.",
+      "tone": "hunter / navigator",
+      "lumen_angle": "Light = paper practice before dark LIVE markets"
+    },
+    {
+      "id": "B",
+      "product_name": "Orion",
+      "product_full": "Orion Lumen",
+      "tagline": "Clarity before capital",
+      "mission": "Named for the hunter's constellation and lumen \u2014 clear light. Orion Lumen shows full wallet truth, Grok ideas, and risk in plain view before any capital moves. You stay in control.",
+      "ui_promise": "See everything. Move nothing until you say so.",
+      "tone": "clarity / trust",
+      "lumen_angle": "Lumen = transparency of balances, risk, and LIVE gates"
+    },
+    {
+      "id": "C",
+      "product_name": "Orion",
+      "product_full": "Orion \u2014 Northern Star Desk",
+      "tagline": "Your northern star for careful crypto",
+      "mission": "When markets spin, Orion holds true north: multi-chain portfolio on one screen, manual approve on every idea, and a paper-first path that only becomes LIVE when you type it yourself.",
+      "ui_promise": "Orientation and discipline \u2014 not more buttons than Binance.",
+      "tone": "north star / stability",
+      "lumen_angle": "Starlight = guidance without custody of seeds"
+    }
+  ],
+  "scores": [
+    {
+      "id": "B",
+      "product_full": "Orion Lumen",
+      "score": 10.0,
+      "reasons": [
+        "Clarity/lumen matches trust-first buyers",
+        "User control explicit",
+        "Short product name is easier on Desktop shortcut",
+        "Orion Lumen is distinctive and mission-aligned"
+      ],
+      "grok_why": "Clarity-before-capital and explicit see-everything/move-nothing gate match a careful retail user who wants paper-first desktop control without black-box risk; short distinctive name works on a desk shortcut."
+    },
+    {
+      "id": "A",
+      "product_full": "Orion \u2014 Guided Crypto Desk",
+      "score": 9.6,
+      "reasons": [
+        "Paper/practice called out in mission",
+        "User control explicit",
+        "LIVE path acknowledged honestly",
+        "Anti-black-box resonates vs 3Commas anxiety"
+      ]
+    },
+    {
+      "id": "C",
+      "product_full": "Orion \u2014 Northern Star Desk",
+      "score": 9.3,
+      "reasons": [
+        "Paper/practice called out in mission",
+        "User control explicit",
+        "LIVE path acknowledged honestly"
+      ]
+    }
+  ],
+  "persona": "Alex \u2014 careful retail (customer bot)",
+  "version_target": "1.8.0"
+}

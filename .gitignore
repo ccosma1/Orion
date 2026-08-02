@@ -1,0 +1,43 @@
+# Secrets & local config — NEVER push these
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# App runtime data
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Local reports / session noise (optional keep CODE_REVIEW.md if you want)
+# Uncomment to ignore generated audit dumps:
+# CODE_REVIEW.json
+# CUSTOMER_TRIAL_REPORT.json
+# UI_SPECIALIST_REPORT.json
+
+# Share pack outputs (built into Desktop\projects)
+# (not inside this repo by default)

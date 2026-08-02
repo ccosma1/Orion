@@ -1,0 +1,123 @@
+{
+  "created_at": "2026-08-02T16:53:48+00:00",
+  "product": "Orion",
+  "version": "1.7.0",
+  "role": "app-writing / code review bot",
+  "health_score": 10.0,
+  "mitigations": {
+    "live_order_journal": true,
+    "cross_sell_retry": true,
+    "shared_http": true,
+    "ticker_cache": true,
+    "blur_pause": true,
+    "staggered_poller": true,
+    "desktop_notify": true,
+    "backtest": true,
+    "dca_scheduler_script": true,
+    "safety_caps": true,
+    "live_fail_no_paper": true
+  },
+  "metrics": {
+    "py_files": 42,
+    "lines": 9461,
+    "functions": 283
+  },
+  "stats": {
+    "bare_except": 0,
+    "broad_except_lines": 37,
+    "todo_fixme": 1,
+    "httpx_client_mentions": 3,
+    "public_funcs_missing_return_hint": 81
+  },
+  "findings": [
+    {
+      "severity": "info",
+      "category": "robustness",
+      "file": "app/live_orders.py + execute_path.py",
+      "line": 0,
+      "issue": "LIVE order journal records exchange fills before ledger; marks sync/fail",
+      "fix": "Shipped \u2014 reconcile via /api/live/orders"
+    },
+    {
+      "severity": "info",
+      "category": "robustness",
+      "file": "app/cross_exchange.py",
+      "line": 0,
+      "issue": "Cross LIVE not atomic; one auto-retry on sell + residual risk copy",
+      "fix": "Shipped mitigation; atomicity impossible across venues"
+    },
+    {
+      "severity": "info",
+      "category": "efficiency",
+      "file": "app/http_util.py",
+      "line": 0,
+      "issue": "Shared HTTP client used for market/arb/onchain/xportal",
+      "fix": "Keep get_client(); avoid new bare clients"
+    },
+    {
+      "severity": "info",
+      "category": "efficiency",
+      "file": "app/market.py",
+      "line": 0,
+      "issue": "Ticker snapshot TTL cache",
+      "fix": "Cache 10\u201330s"
+    },
+    {
+      "severity": "info",
+      "category": "efficiency",
+      "file": "app/static/app.js",
+      "line": 0,
+      "issue": "Background jobs pause when document hidden",
+      "fix": "visibilitychange gate"
+    },
+    {
+      "severity": "info",
+      "category": "security",
+      "file": "app/safety.py",
+      "line": 0,
+      "issue": "LIVE caps, DCA force paper (CEX), audit log, typed LIVE",
+      "fix": "Keep caps; withdrawals OFF on exchange keys"
+    },
+    {
+      "severity": "minor",
+      "category": "efficiency",
+      "file": "app/*",
+      "line": 0,
+      "issue": "3 remaining httpx.Client( construction(s) outside helper",
+      "fix": "Prefer get_client() everywhere"
+    }
+  ],
+  "improvement_plan": [
+    {
+      "priority": "P0",
+      "item": "LIVE order journal + no paper fill on live fail",
+      "status": "ship"
+    },
+    {
+      "priority": "P0",
+      "item": "Cross sell auto-retry + residual risk",
+      "status": "ship"
+    },
+    {
+      "priority": "P0",
+      "item": "Shared HTTP + ticker cache + blur pause",
+      "status": "ship"
+    },
+    {
+      "priority": "P1",
+      "item": "Desktop toast on SL/TP + LIVE",
+      "status": "ship"
+    },
+    {
+      "priority": "P1",
+      "item": "Paper backtest module",
+      "status": "ship"
+    },
+    {
+      "priority": "P1",
+      "item": "Unattended paper DCA script",
+      "status": "ship"
+    }
+  ],
+  "summary": "Code review score 10.0/10 for Orion 1.7.0 across 42 Python files (9461 lines). Mitigations 11/11. Focus remaining: any bare excepts / stray httpx clients."
+}

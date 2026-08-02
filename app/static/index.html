@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orion Lumen — Clarity before capital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+</head>
+<body class="app">
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- Mission band — Orion (hunter star) + Lumen (clear light) -->
+  <div class="mission-band" id="missionBand">
+    <div class="mission-inner">
+      <span class="mission-mark" aria-hidden="true">✦</span>
+      <div class="mission-copy">
+        <strong id="missionName">Orion Lumen</strong>
+        <span class="mission-tag" id="missionTag">Clarity before capital</span>
+        <p class="mission-text" id="missionText">
+          See full wallet truth, Grok ideas, and risk before any capital moves. You stay in control.
+        </p>
+      </div>
+      <span class="mission-promise" id="missionPromise">See everything. Move nothing until you say so.</span>
+    </div>
+  </div>
+
+  <!-- Sticky portfolio strip (always glanceable) -->
+  <div id="stickyStrip" class="sticky-strip">
+    <div class="ss-item"><span class="ss-k">Total est.</span><strong id="ssTotal">—</strong></div>
+    <div class="ss-item"><span class="ss-k">Free cash</span><strong id="ssCash">—</strong></div>
+    <div class="ss-item"><span class="ss-k">Open P&amp;L</span><strong id="ssPnl">—</strong></div>
+    <div class="ss-item"><span class="ss-k">Return</span><strong id="ssRet">—</strong></div>
+    <div class="ss-item"><span class="ss-k">Mode</span><strong id="ssMode">PAPER</strong></div>
+    <button type="button" id="btnWalletStrip" class="btn-text">Wallet</button>
+  </div>
+
+  <!-- Modals -->
+  <div id="modalRoot" class="modal-root hidden">
+    <div class="modal-card" id="modalCard">
+      <h2 id="modalTitle">Confirm</h2>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="btn-secondary">Cancel</button>
+        <button type="button" id="modalOk" class="btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-left">
+      <div class="logo-mark" title="Orion">✦</div>
+      <div>
+        <p class="eyebrow">Orion Lumen · constellation desk</p>
+        <h1 id="equityBig" class="balance">—</h1>
+        <p class="hero-sub">
+          <span id="retTag" class="ret">—</span>
+          <span class="dot">·</span>
+          <span id="statusLine">Connect a wallet to start</span>
+        </p>
+      </div>
+    </div>
+    <div class="hero-right">
+      <span id="liveBadge" class="chip chip-paper">PAPER</span>
+      <span id="xaiBadge" class="chip">Brain…</span>
+      <span id="walletBadge" class="chip">No wallet</span>
+      <span id="quoteTag" class="chip chip-soft">USDT</span>
+      <button type="button" id="btnWallet" class="btn-text">Wallet</button>
+      <button type="button" id="btnStopApp" class="btn-ghost-sm">Stop</button>
+    </div>
+  </header>
+
+  <!-- CONNECT (collapses when connected) -->
+  <section id="connectCard" class="glass">
+    <div class="section-head">
+      <h2>1 · Connect</h2>
+      <button type="button" id="btnToggleConnect" class="btn-text hidden">Change</button>
+    </div>
+    <div id="connectBody">
+      <div class="field-row">
+        <label>Wallet
+          <select id="providerSelect"></select>
+        </label>
+        <label>Stable
+          <select id="stableSelect"><option>USDT</option></select>
+        </label>
+        <label id="addrWrap">Address
+          <input id="addrInput" placeholder="0x… or erd1…" autocomplete="off" />
+        </label>
+        <label class="hidden" id="keyWrap">API key
+          <input id="apiKeyInput" type="password" autocomplete="off" />
+        </label>
+        <label class="hidden" id="secretWrap">Secret
+          <input id="apiSecretInput" type="password" autocomplete="off" />
+        </label>
+        <label>Practice $
+          <input id="balInput" type="number" value="10000" min="100" step="100" />
+        </label>
+        <div class="field-actions">
+          <button type="button" id="btnConnect" class="btn-primary">Connect</button>
+          <button type="button" id="btnDisconnect" class="btn-secondary">Disconnect</button>
+        </div>
+      </div>
+      <div class="live-bar" id="liveBar">
+        <label class="switch">
+          <input type="checkbox" id="liveToggle" />
+          <span id="liveToggleLabel">Enable LIVE trading</span>
+        </label>
+        <span id="liveStatusText" class="live-status-text off">Mode: PAPER (safe practice)</span>
+        <span id="walletHint" class="hint-inline"></span>
+        <button type="button" id="btnLiveCheck" class="btn-text">Checklist</button>
+      </div>
+      <p class="meta" id="liveHelpLine" style="margin:0.35rem 0 0">
+        Flip the switch → type <strong>LIVE</strong> in the popup → badge turns red <strong>LIVE ON</strong>.
+        Green badge = paper only.
+      </p>
+    </div>
+    <div id="connectSummary" class="connect-summary hidden"></div>
+  </section>
+
+  <!-- PRIMARY CTAs -->
+  <section class="cta-bar glass">
+    <button type="button" id="btnBest" class="btn-primary btn-lg">✦ Best ideas</button>
+    <button type="button" id="btnStartBest" class="btn-accent btn-lg" disabled>▶ Start top idea</button>
+    <button type="button" id="btnArb" class="btn-secondary">Scan arb</button>
+    <span id="busyHint" class="busy hidden">Working…</span>
+  </section>
+
+  <!-- MAIN STAGE -->
+  <div class="stage">
+    <section class="glass stage-main">
+      <div class="section-head">
+        <h2>Ideas <span id="proposalMeta" class="meta"></span></h2>
+      </div>
+      <p id="sizingNote" class="empty-hint">Connect → Best ideas → Start top. Edit size &amp; stops on each card.</p>
+      <div id="ideaCards" class="idea-cards"></div>
+      <div class="row-actions">
+        <button type="button" id="btnExecuteSelected" class="btn-primary" disabled>Start selected</button>
+        <button type="button" id="btnRejectAll" class="btn-secondary">Skip all</button>
+      </div>
+    </section>
+
+    <aside class="stage-side">
+      <section class="glass">
+        <h2>Quick trade</h2>
+        <form id="manualForm" class="form-grid">
+          <label>Coin<select id="manualSymbol" name="symbol"></select></label>
+          <label>Side
+            <select name="action"><option value="buy">Buy</option><option value="close">Close</option></select>
+          </label>
+          <label>Amount $<input name="amount_usdt" type="number" value="100" min="1" /></label>
+          <label>SL %<input name="stop_loss_pct" type="number" value="2" min="0.1" step="0.1" /></label>
+          <label>TP %<input name="take_profit_pct" type="number" value="4" min="0.1" step="0.1" /></label>
+          <label>Slip %<input name="slippage_pct" type="number" value="0.1" min="0" step="0.01" /></label>
+          <button type="button" id="btnPreview" class="btn-secondary">Preview</button>
+          <button type="submit" class="btn-primary">Place</button>
+        </form>
+        <div id="manualPreview" class="soft-panel">Preview ticket appears here.</div>
+      </section>
+
+      <section class="glass">
+        <div class="section-head">
+          <h2>Open positions</h2>
+          <span id="openPnlTag" class="meta"></span>
+        </div>
+        <div class="table-scroll">
+          <table id="posTable">
+            <thead>
+              <tr>
+                <th>Coin</th><th>Live</th><th>P&amp;L</th><th>%</th><th>Result</th><th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="glass chart-card">
+        <div class="section-head">
+          <h2>Chart</h2>
+          <select id="chartSymbol" class="select-inline"></select>
+        </div>
+        <div class="range-tabs" id="chartRanges">
+          <button type="button" class="range-btn" data-range="1d">1D</button>
+          <button type="button" class="range-btn active" data-range="1w">1W</button>
+          <button type="button" class="range-btn" data-range="1m">1M</button>
+          <button type="button" class="range-btn" data-range="3m">3M</button>
+          <button type="button" class="range-btn" data-range="6m">6M</button>
+          <button type="button" class="range-btn" data-range="1y">1Y</button>
+          <button type="button" class="range-btn" data-range="all">ALL</button>
+        </div>
+        <p id="chartMeta" class="meta"></p>
+        <div class="row-actions tight" style="margin:0.25rem 0">
+          <label class="switch"><input type="checkbox" id="chartRsi" checked /><span>RSI</span></label>
+          <label class="switch"><input type="checkbox" id="chartVol" checked /><span>Volume</span></label>
+        </div>
+        <canvas id="priceCanvas" width="420" height="220"></canvas>
+        <div id="priceSpark" class="spark hidden"></div>
+        <div class="row-actions tight">
+          <button type="button" id="btnOnchain" class="btn-text">On-chain</button>
+          <button type="button" id="btnWcStart" class="btn-text">xPortal Connect</button>
+        </div>
+        <div id="onchainBox" class="soft-panel hidden"></div>
+        <div id="liveCheckBox" class="soft-panel hidden"></div>
+        <div id="wcBox" class="soft-panel hidden"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- WALLET (roomy) -->
+  <section id="walletPanel" class="glass wallet-panel hidden">
+    <div class="section-head">
+      <h2>Wallet details</h2>
+      <div class="row-actions tight export-row">
+        <button type="button" id="btnExport" class="btn-secondary">CSV</button>
+        <button type="button" id="btnExportXlsx" class="btn-secondary">Excel</button>
+        <button type="button" id="btnExportPdf" class="btn-secondary">PDF</button>
+        <button type="button" id="btnSyncXportal" class="btn-secondary">Sync xPortal</button>
+        <button type="button" id="btnCheckSL" class="btn-text">Check SL/TP</button>
+        <button type="button" id="btnCloseWallet" class="btn-text">Close</button>
+      </div>
+    </div>
+    <div id="xportalMultiHint" class="soft-panel" style="margin-bottom:0.75rem">
+      <strong>Full xPortal portfolio (multi-chain)</strong>
+      <p class="meta" style="margin:0.35rem 0">
+        <strong>Automatic:</strong> MultiversX coins (EGLD + every new ESDT you buy) refresh on Connect/Sync — no extra addresses.<br/>
+        <strong>One-time link:</strong> BTC / ETH live on other networks. Link each chain address once; Orion remembers and reloads them every sync.
+      </p>
+      <div class="field-row" style="align-items:flex-end">
+        <label style="flex:1">Bitcoin (xPortal → Receive → Bitcoin)
+          <input id="btcAddrInput" placeholder="bc1…" autocomplete="off" />
+        </label>
+        <button type="button" id="btnLinkBtc" class="btn-primary">Save BTC (auto forever)</button>
+      </div>
+      <div class="field-row" style="align-items:flex-end;margin-top:0.4rem">
+        <label style="flex:1">Optional Ethereum (Receive → Ethereum)
+          <input id="ethAddrInput" placeholder="0x…" autocomplete="off" />
+        </label>
+        <button type="button" id="btnLinkEth" class="btn-secondary">Save ETH chain</button>
+      </div>
+      <p id="btcLinkStatus" class="meta"></p>
+      <p id="chainBookStatus" class="meta"></p>
+    </div>
+    <div id="walletValueGrid" class="stat-grid"></div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <h3 class="subh">Allocation by coin</h3>
+        <p class="meta">Share of total wallet USD (all priced tokens)</p>
+        <canvas id="pieChart" width="280" height="200"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3 class="subh">Holdings by value</h3>
+        <p class="meta">Bar height = USD value per coin</p>
+        <canvas id="barChart" width="320" height="200"></canvas>
+      </div>
+      <div class="chart-box grow">
+        <h3 class="subh">Is my whole wallet going up or down?</h3>
+        <p class="meta">
+          This is <strong>not</strong> a chart of one coin. It is the <strong>sum of all coins in USD</strong>
+          (BTC + EGLD + BOBER + …) each time you Sync or trade. Left = past · Right = now.
+        </p>
+        <div class="equity-wrap">
+          <div class="equity-legend" id="equityLegend">
+            <span>Readings: <strong id="eqCount">—</strong></span>
+            <span>Then: <strong id="eqFirst">—</strong></span>
+            <span>Now: <strong id="eqLast">—</strong></span>
+            <span>Since first: <strong id="eqDelta">—</strong></span>
+          </div>
+          <canvas id="equityCanvas" class="equity-canvas" width="480" height="160"></canvas>
+          <div id="equitySpark" class="spark tall-spark hidden"></div>
+          <p id="equityHover" class="meta" style="min-height:1.2rem;margin:0.25rem 0 0">
+            Blue line = total $ of everything you hold. Pie chart next to it = split by coin.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="wallet-cols">
+      <div>
+        <h3 class="subh">Coins in wallet</h3>
+        <div class="table-scroll roomy">
+          <table id="holdTable">
+            <thead><tr><th>Asset</th><th>USD value</th><th>%</th><th>Price / note</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 class="subh">Trade history</h3>
+        <div class="table-scroll roomy">
+          <table id="histTable">
+            <thead><tr><th>When</th><th>Side</th><th>Coin</th><th>$</th><th>P&amp;L</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h3 class="subh">xPortal LIVE intents (sign in xPortal)</h3>
+        <div class="table-scroll">
+          <table id="intentTable">
+            <thead><tr><th>#</th><th>Side</th><th>Coin</th><th>$</th><th>Status</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h3 class="subh">Alerts</h3>
+        <ul id="alertList" class="alert-list"></ul>
+      </div>
+    </div>
+    <p id="walletMeta" class="meta"></p>
+  </section>
+
+  <!-- TOOLS — tabbed, not compressed -->
+  <section class="glass tools">
+    <div class="tool-tabs" role="tablist">
+      <button type="button" class="tool-tab active" data-tool="dca">DCA</button>
+      <button type="button" class="tool-tab" data-tool="cross">Cross-exchange</button>
+      <button type="button" class="tool-tab" data-tool="backtest">Backtest</button>
+      <button type="button" class="tool-tab" data-tool="history">History</button>
+      <button type="button" class="tool-tab" data-tool="settings">Settings</button>
+    </div>
+
+    <div id="tool-dca" class="tool-panel active">
+      <h3 class="subh">DCA bot — daily / weekly / monthly</h3>
+      <p class="empty-hint"><strong>Only runs while Orion is open.</strong> xPortal + LIVE: each buy creates a guided intent you sign in xPortal. CEX auto-DCA stays paper for safety.</p>
+      <form id="dcaForm" class="form-grid roomy-form">
+        <label>Coin<select id="dcaSymbol" name="symbol"></select></label>
+        <label>Amount $<input name="amount_quote" type="number" value="50" min="1" /></label>
+        <label>Schedule
+          <select name="schedule" id="dcaSchedule">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="hourly">Hourly</option>
+            <option value="custom">Custom hours</option>
+          </select>
+        </label>
+        <label id="dcaCustomHoursWrap" class="hidden">Hours
+          <input name="interval_hours" type="number" value="24" min="0.25" step="0.25" />
+        </label>
+        <label>SL %<input name="stop_loss_pct" type="number" value="5" step="0.1" /></label>
+        <label>TP %<input name="take_profit_pct" type="number" value="10" step="0.1" /></label>
+        <button type="submit" class="btn-primary">Start DCA</button>
+        <button type="button" id="btnDcaRun" class="btn-secondary">Run due now</button>
+      </form>
+      <div class="table-scroll roomy">
+        <table id="dcaTable">
+          <thead><tr><th>#</th><th>Coin</th><th>$</th><th>Schedule</th><th>Runs</th><th>Spent</th><th>Next</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tool-cross" class="tool-panel">
+      <h3 class="subh">Cross-exchange — buy on A, sell on B</h3>
+      <div class="risk-box" style="margin:0.5rem 0 0.75rem">
+        <strong>LIVE residual risk:</strong> buy-then-sell is <em>not atomic</em>.
+        If sell fails after buy, coins may stay on the buy exchange. Start tiny.
+      </div>
+      <form id="crossForm" class="form-grid roomy-form">
+        <label>Coin
+          <select name="symbol" id="crossSymbol">
+            <option>BTC/USDT</option><option>ETH/USDT</option><option>SOL/USDT</option>
+            <option>BNB/USDT</option><option>XRP/USDT</option><option>EGLD/USDT</option>
+          </select>
+        </label>
+        <label>Buy on<select name="buy_venue" id="buyVenue"></select></label>
+        <label>Sell on<select name="sell_venue" id="sellVenue"></select></label>
+        <label>Amount $<input name="amount_quote" type="number" value="100" min="10" /></label>
+        <label>Fee % each<input name="fee_pct_each" type="number" value="0.1" step="0.01" /></label>
+        <label>Slip %<input name="slippage_pct" type="number" value="0.05" step="0.01" /></label>
+        <button type="button" id="btnCrossPreview" class="btn-secondary">Preview</button>
+        <button type="submit" class="btn-accent">Run A→B</button>
+      </form>
+      <div id="crossPreview" class="soft-panel">Buy on one exchange, sell on another.</div>
+      <div class="table-scroll roomy">
+        <table id="crossHistTable">
+          <thead><tr><th>When</th><th>Pair</th><th>Route</th><th>Net</th><th>Mode</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tool-backtest" class="tool-panel">
+      <h3 class="subh">Paper backtest (educational)</h3>
+      <p class="empty-hint">Simulates RSI or SMA rules on public candles. Not LIVE. Not financial advice.</p>
+      <form id="backtestForm" class="form-grid roomy-form">
+        <label>Coin
+          <select name="symbol" id="btSymbol">
+            <option>BTC/USDT</option><option>ETH/USDT</option><option>SOL/USDT</option>
+            <option>EGLD/USDT</option>
+          </select>
+        </label>
+        <label>Strategy
+          <select name="strategy">
+            <option value="rsi_mean_reversion">RSI mean reversion</option>
+            <option value="sma_cross">SMA 20/50 cross</option>
+          </select>
+        </label>
+        <label>Interval
+          <select name="interval">
+            <option value="1h">1h</option>
+            <option value="4h">4h</option>
+            <option value="1d">1d</option>
+          </select>
+        </label>
+        <label>Bars<input name="limit" type="number" value="240" min="60" max="1000" /></label>
+        <label>Start $<input name="start_cash" type="number" value="10000" min="100" /></label>
+        <button type="submit" class="btn-primary">Run backtest</button>
+      </form>
+      <div id="backtestOut" class="soft-panel">Run a backtest to see return, win rate, max drawdown.</div>
+    </div>
+
+    <div id="tool-history" class="tool-panel">
+      <h3 class="subh">Recent trades</h3>
+      <div class="table-scroll roomy">
+        <table id="betsTable">
+          <thead><tr><th>When</th><th>Coin</th><th>Side</th><th>$</th><th>P&amp;L</th><th>Mode</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tool-settings" class="tool-panel">
+      <h3 class="subh">Grok API key</h3>
+      <form id="xaiForm" class="form-grid roomy-form">
+        <input name="api_key" type="password" placeholder="XAI_API_KEY" />
+        <button class="btn-primary" type="submit">Save Grok</button>
+      </form>
+
+      <h3 class="subh">Binance / Kraken / Bybit API (CEX LIVE)</h3>
+      <div class="howto-box">
+        <strong>How to add Binance or Kraken</strong>
+        <ol>
+          <li><strong>Binance:</strong> Account → API Management → Create API → enable <em>Enable Spot &amp; Margin Trading</em> only. Leave <em>Withdrawals OFF</em>.</li>
+          <li><strong>Kraken:</strong> Settings → API → Add key → permissions: Query Funds + Create &amp; Modify Orders. No withdrawal rights.</li>
+          <li>Copy API key + secret once (secret is shown only once).</li>
+          <li>Below: choose exchange → paste key + secret → <strong>Save key</strong>.</li>
+          <li>Connect → pick Binance/Kraken as wallet → enable <strong>LIVE</strong> → type LIVE.</li>
+        </ol>
+        <p style="margin:0.4rem 0 0"><strong>Never</strong> enable withdrawals on keys used in Orion. Keys are encrypted on this PC only.</p>
+      </div>
+      <form id="exKeyForm" class="form-grid roomy-form">
+        <label>Exchange
+          <select name="exchange_id" required>
+            <option value="binance">Binance</option>
+            <option value="kraken">Kraken</option>
+            <option value="bybit">Bybit</option>
+          </select>
+        </label>
+        <label>API key<input name="api_key" placeholder="API key" required autocomplete="off" /></label>
+        <label>Secret<input name="api_secret" type="password" placeholder="secret" required autocomplete="off" /></label>
+        <label>Label (optional)<input name="label" placeholder="my-binance" /></label>
+        <button class="btn-primary" type="submit">Save exchange key</button>
+      </form>
+      <div id="savedKeys" class="keys-list">Saved keys: loading…</div>
+
+      <h3 class="subh">xExchange (MultiversX DEX)</h3>
+      <div class="howto-box">
+        <strong>xExchange does not use API keys</strong> — you sign swaps in <strong>xPortal</strong>.
+        <ol>
+          <li>Connect <strong>xPortal</strong> (erd1 address) in Orion.</li>
+          <li>Turn <strong>LIVE</strong> on (type LIVE).</li>
+          <li>Start a trade / idea → Orion creates a <em>guided intent</em>.</li>
+          <li>Click <strong>Sign in xPortal</strong> (opens xExchange / swap) → approve on your phone.</li>
+          <li>Return → <strong>Sync xPortal</strong> → mark intent <strong>Done</strong>.</li>
+        </ol>
+        xExchange = MultiversX DEX (EGLD / ESDT). It is not Binance. For BTC-native you already linked your bc1 address (watch-only); trading BTC on CEX needs Binance/Kraken keys above.
+      </div>
+
+      <div id="arbMini" class="meta">Arb: use Scan arb above · Cross-exchange needs keys on BOTH venues</div>
+      <div id="log" class="soft-panel log-panel"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    Orion Lumen · Clarity before capital · Paper by default · Never paste seeds · Stop inside the app
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
