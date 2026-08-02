@@ -1,19 +1,22 @@
 :root {
-  --bg0: #070b14;
-  --bg1: #0c1222;
-  --card: rgba(18, 26, 46, 0.72);
-  --card-border: rgba(148, 163, 184, 0.12);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --good: #34d399;
+  /* Lumen palette: cool light on deep space (clarity before capital) */
+  --bg0: #060a12;
+  --bg1: #0a1220;
+  --card: rgba(14, 24, 42, 0.78);
+  --card-border: rgba(125, 211, 252, 0.12);
+  --text: #f0f9ff;
+  --muted: #94a8bc;
+  --accent: #67e8f9;
+  --lumen: #a5f3fc;
+  --good: #5eead4;
   --bad: #f87171;
-  --warn: #fbbf24;
-  --primary: #22c55e;
-  --primary-dim: #16a34a;
-  --blue: #3b82f6;
-  --radius: 16px;
-  --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --warn: #fcd34d;
+  --primary: #22d3ee;
+  --primary-dim: #0891b2;
+  --primary-text: #042f2e;
+  --blue: #38bdf8;
+  --radius: 14px;
+  --shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
   --font: "Inter", system-ui, -apple-system, sans-serif;
 }
 
@@ -22,63 +25,57 @@ html { scroll-behavior: smooth; }
 body.app {
   margin: 0 auto;
   max-width: 1120px;
-  padding: 6.2rem 1.1rem 2.5rem;
+  padding: 5.4rem 1.1rem 2.5rem;
   min-height: 100vh;
   font-family: var(--font);
   color: var(--text);
   background:
-    radial-gradient(900px 480px at 10% -10%, rgba(56, 189, 248, 0.14), transparent 55%),
-    radial-gradient(700px 400px at 100% 0%, rgba(251, 191, 36, 0.08), transparent 50%),
-    radial-gradient(500px 300px at 50% 20%, rgba(52, 211, 153, 0.06), transparent 55%),
+    radial-gradient(800px 420px at 8% -8%, rgba(34, 211, 238, 0.11), transparent 55%),
+    radial-gradient(640px 360px at 96% 4%, rgba(165, 243, 252, 0.07), transparent 50%),
     linear-gradient(180deg, var(--bg1), var(--bg0));
 }
 
-/* Mission band — Orion star + Lumen clarity */
+/* Slim brand bar */
 .mission-band {
   position: fixed; top: 0; left: 0; right: 0; z-index: 920;
-  background: linear-gradient(90deg, rgba(8, 12, 28, 0.97), rgba(12, 22, 40, 0.96));
-  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
-  backdrop-filter: blur(12px);
+  background: rgba(6, 10, 18, 0.94);
+  border-bottom: 1px solid rgba(34, 211, 238, 0.18);
+  backdrop-filter: blur(14px);
 }
 .mission-inner {
   max-width: 1120px; margin: 0 auto;
-  padding: 0.4rem 1.1rem;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem 1rem;
+  padding: 0.35rem 1.1rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
 }
 .mission-mark {
-  color: #34d399; font-size: 1.15rem;
-  text-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+  color: var(--accent); font-size: 1rem;
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
 }
-.mission-copy { flex: 1; min-width: 200px; }
-.mission-copy strong {
-  font-size: 0.92rem; letter-spacing: 0.02em;
-  background: linear-gradient(90deg, #e2e8f0, #7dd3fc);
-  -webkit-background-clip: text; background-clip: text;
-  color: transparent;
+.mission-name {
+  font-size: 0.9rem; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--text);
 }
 .mission-tag {
-  display: inline-block; margin-left: 0.45rem;
-  font-size: 0.72rem; font-weight: 700; color: #fbbf24;
-  text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 0.72rem; font-weight: 600; color: var(--lumen);
+  opacity: 0.9;
 }
-.mission-text {
-  margin: 0.15rem 0 0; font-size: 0.72rem; color: var(--muted); line-height: 1.35;
-  max-width: 52rem;
+.btn-mission {
+  margin-left: auto;
+  font-family: var(--font); font-size: 0.72rem; font-weight: 600;
+  color: var(--primary-text);
+  background: linear-gradient(135deg, #67e8f9, #22d3ee);
+  border: none; border-radius: 999px;
+  padding: 0.28rem 0.75rem; cursor: pointer;
 }
-.mission-promise {
-  font-size: 0.72rem; font-weight: 600; color: #a5f3fc;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 999px; padding: 0.28rem 0.65rem;
-  white-space: nowrap;
-}
+.btn-mission:hover { filter: brightness(1.08); }
 
 /* Sticky glance strip */
 .sticky-strip {
-  position: fixed; top: 2.85rem; left: 0; right: 0; z-index: 900;
+  position: fixed; top: 2.15rem; left: 0; right: 0; z-index: 900;
   display: flex; flex-wrap: wrap; gap: 0.75rem 1.1rem; align-items: center;
   justify-content: center;
-  padding: 0.45rem 1rem;
-  background: rgba(7, 11, 20, 0.92);
+  padding: 0.4rem 1rem;
+  background: rgba(6, 10, 18, 0.9);
   border-bottom: 1px solid var(--card-border);
   backdrop-filter: blur(14px);
   font-size: 0.82rem;
@@ -147,10 +144,10 @@ body.app {
   width: 48px; height: 48px; border-radius: 14px;
   display: grid; place-items: center;
   font-weight: 800; font-size: 1.35rem;
-  background: linear-gradient(145deg, #1e3a5f, #0c1222);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
-  color: #34d399;
+  background: linear-gradient(145deg, #0e7490, #0c1222);
+  border: 1px solid rgba(103, 232, 249, 0.4);
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.28);
+  color: var(--lumen);
 }
 .eyebrow {
   margin: 0; font-size: 0.78rem; font-weight: 600;
@@ -230,23 +227,30 @@ h2 {
   padding: 0.55rem 1rem; font-size: 0.9rem;
 }
 .btn-primary {
-  background: var(--primary); color: #052e16; border-color: var(--primary-dim);
+  background: linear-gradient(135deg, #67e8f9, #22d3ee 55%, #06b6d4);
+  color: var(--primary-text);
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(34, 211, 238, 0.2);
 }
-.btn-primary:hover { filter: brightness(1.05); }
+.btn-primary:hover { filter: brightness(1.06); }
 .btn-primary:disabled, .btn-accent:disabled { opacity: 0.45; cursor: wait; }
 .btn-accent {
-  background: var(--blue); color: #fff; border-color: #2563eb;
+  background: linear-gradient(135deg, #2dd4bf, #14b8a6);
+  color: #042f2e;
+  border-color: transparent;
 }
 .btn-secondary {
-  background: rgba(30, 41, 59, 0.9); color: var(--text);
-  border-color: var(--card-border);
+  background: rgba(15, 28, 45, 0.95); color: var(--text);
+  border-color: rgba(103, 232, 249, 0.22);
 }
+.btn-secondary:hover { border-color: rgba(103, 232, 249, 0.4); }
 .btn-text, .btn-ghost-sm {
   background: transparent; color: var(--muted); border: none;
   padding: 0.35rem 0.5rem; font-size: 0.82rem;
 }
 .btn-text:hover, .btn-ghost-sm:hover { color: var(--accent); }
 .btn-lg { padding: 0.75rem 1.25rem; font-size: 1rem; border-radius: 12px; }
+.modal-actions .btn-secondary.hidden { display: none !important; }
 
 .cta-bar {
   display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center;

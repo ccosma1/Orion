@@ -15,7 +15,15 @@ from pydantic import BaseModel, Field
 
 from app.alerts import list_alerts
 from app.arbitrage import scan_arbitrage
-from app.brand import MISSION, PRODUCT_FULL, PRODUCT_NAME, TAGLINE, UI_PROMISE, VERSION
+from app.brand import (
+    MISSION,
+    MISSION_DETAIL,
+    PRODUCT_FULL,
+    PRODUCT_NAME,
+    TAGLINE,
+    UI_PROMISE,
+    VERSION,
+)
 from app.broker import list_exchange_keys, save_exchange_keys
 from app.config import get_settings
 from app.cross_exchange import (
@@ -226,6 +234,7 @@ def health():
         "desktop_app": True,
         "tagline": TAGLINE,
         "mission": MISSION,
+        "mission_detail": MISSION_DETAIL,
         "ui_promise": UI_PROMISE,
     }
 

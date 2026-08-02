@@ -16,8 +16,15 @@ function toast(msg, type = "ok") {
   setTimeout(() => el.remove(), type === "err" ? 7000 : 4500);
 }
 
-/** Modal helper — false on cancel; { ok:true, values } on confirm (LIVE text preserved) */
-function showModal({ title, html, okText = "Confirm", cancelText = "Cancel", danger = false }) {
+/** Modal helper — false on cancel; { ok:true, values } on confirm. single: one button only */
+function showModal({
+  title,
+  html,
+  okText = "Confirm",
+  cancelText = "Cancel",
+  danger = false,
+  single = false,
+}) {
   return new Promise((resolve) => {
     const root = document.getElementById("modalRoot");
     document.getElementById("modalTitle").textContent = title || "Confirm";
@@ -27,12 +34,14 @@ function showModal({ title, html, okText = "Confirm", cancelText = "Cancel", dan
     ok.textContent = okText;
     cancel.textContent = cancelText;
     ok.className = danger ? "btn-accent" : "btn-primary";
+    cancel.classList.toggle("hidden", !!single);
     root.classList.remove("hidden");
     const done = (okClicked) => {
       const values = {};
       const liveIn = document.getElementById("modalLiveInput");
       if (liveIn) values.live = (liveIn.value || "").trim();
       root.classList.add("hidden");
+      cancel.classList.remove("hidden");
       ok.onclick = null;
       cancel.onclick = null;
       if (!okClicked) {
@@ -352,13 +361,12 @@ document.getElementById("liveToggle").onchange = async (e) => {
       toast("LIVE ON — red badge means real money path is active", "err");
       await showModal({
         title: "LIVE is ON",
+        single: true,
         okText: "Got it",
-        cancelText: "OK",
         html: `<div class="risk-box">
-          <strong>Badge is red = LIVE ON (correct)</strong><br/>
-          Green PAPER badge = practice only.<br/>
-          xPortal: each trade → Sign in xPortal / xExchange.<br/>
-          Binance/Kraken: needs API keys in Settings first.
+          <strong>Red badge = LIVE ON</strong><br/>
+          Green PAPER = practice only.<br/>
+          xPortal: Sign in wallet · CEX: needs API keys in Settings.
         </div>`,
       });
     } catch (err) {
@@ -1181,9 +1189,9 @@ async function refresh() {
     const t = document.getElementById("missionTag");
     if (t) t.textContent = health.tagline;
   }
-  if (health.mission) {
+  if (health.mission_detail || health.mission) {
     const m = document.getElementById("missionText");
-    if (m) m.textContent = health.mission;
+    if (m) m.textContent = health.mission_detail || health.mission;
   }
   if (health.ui_promise) {
     const p = document.getElementById("missionPromise");
@@ -1869,22 +1877,47 @@ async function refreshDca() {
   });
 }
 
+function showMissionDetail() {
+  const name = document.getElementById("missionName")?.textContent || "Orion Lumen";
+  const tag = document.getElementById("missionTag")?.textContent || "Clarity before capital";
+  const mission =
+    document.getElementById("missionText")?.textContent ||
+    "Full wallet truth, ideas, and risk before capital moves. You stay in control.";
+  const promise =
+    document.getElementById("missionPromise")?.textContent ||
+    "See everything. Move nothing until you say so.";
+  return showModal({
+    title: name,
+    single: true,
+    okText: "Got it",
+    html: `
+      <p class="meta" style="margin:0 0 0.5rem;color:#67e8f9;font-weight:600">${tag}</p>
+      <p style="margin:0 0 0.75rem;line-height:1.5;color:#e2e8f0">${mission}</p>
+      <div class="ok-box"><strong>${promise}</strong></div>
+      <p class="meta" style="margin:0.65rem 0 0">Paper first. You approve every trade. Never paste seeds.</p>
+    `,
+  });
+}
+
+document.getElementById("btnMission")?.addEventListener("click", () => {
+  showMissionDetail();
+});
+
 async function maybeFirstRunCoach() {
   try {
     if (localStorage.getItem("orion_coach_done") === "1") return;
     await showModal({
       title: "Welcome to Orion Lumen",
+      single: true,
       okText: "Got it",
-      cancelText: "Got it",
       html: `
         <div class="ok-box"><strong>Clarity before capital</strong></div>
-        <p class="meta">See wallet truth and risk before any money moves. You approve every trade.</p>
         <ol>
-          <li><strong>Connect</strong> Demo (practice) or xPortal</li>
-          <li><strong>Best ideas</strong> → tick one → <strong>Start</strong></li>
-          <li>Stay on <strong>PAPER</strong> until you type LIVE on purpose</li>
+          <li><strong>Connect</strong> Demo or xPortal</li>
+          <li><strong>Best ideas</strong> → Start (paper)</li>
+          <li>Turn <strong>LIVE</strong> on only when you mean it</li>
         </ol>
-        <p class="meta">Never paste seeds. Top strip = total est. / free cash / P&amp;L / mode.</p>
+        <p class="meta">Use <strong>Mission</strong> (top) for the full statement. Never paste seeds.</p>
       `,
     });
     localStorage.setItem("orion_coach_done", "1");
@@ -1896,7 +1929,7 @@ loadProviders()
   .then(refresh)
   .then(refreshDca)
   .then(refreshSavedKeys)
-  .then(() => log("Ready Orion Lumen v1.8.0"))
+  .then(() => log("Ready Orion Lumen v1.8.1"))
   .then(maybeFirstRunCoach)
   .catch((e) => toast(String(e.message || e), "err"));
 
