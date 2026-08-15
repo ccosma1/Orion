@@ -168,7 +168,7 @@
           <table id="posTable">
             <thead>
               <tr>
-                <th>Coin</th><th>Live</th><th>P&amp;L</th><th>%</th><th>Result</th><th></th>
+                <th>Coin</th><th>Live</th><th>P&amp;L</th><th>%</th><th>Plan</th><th>SL</th><th>TP</th><th>Result</th><th></th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -319,7 +319,7 @@
 
     <div id="tool-dca" class="tool-panel active">
       <h3 class="subh">DCA bot — daily / weekly / monthly</h3>
-      <p class="empty-hint"><strong>Only runs while Orion is open.</strong> xPortal + LIVE: each buy creates a guided intent you sign in xPortal. CEX auto-DCA stays paper for safety.</p>
+      <p class="empty-hint"><strong>Only runs while Orion is open.</strong> xPortal + LIVE: each buy creates a guided intent you sign in xPortal. CEX auto-DCA stays paper for safety. Default cap = $ per buy × 8.</p>
       <form id="dcaForm" class="form-grid roomy-form">
         <label>Coin<select id="dcaSymbol" name="symbol"></select></label>
         <label>Amount $<input name="amount_quote" type="number" value="50" min="1" /></label>
@@ -337,12 +337,47 @@
         </label>
         <label>SL %<input name="stop_loss_pct" type="number" value="5" step="0.1" /></label>
         <label>TP %<input name="take_profit_pct" type="number" value="10" step="0.1" /></label>
+        <label>Max allocation $
+          <input name="max_allocation_usdt" type="number" min="1" placeholder="auto ×8" />
+        </label>
+        <label>Skip RSI ≥
+          <input name="skip_if_rsi_above" type="number" value="70" min="1" max="100" step="1" />
+        </label>
+        <label>Condition TF
+          <select name="condition_tf">
+            <option value="1d" selected>1d</option>
+            <option value="4h">4h</option>
+            <option value="1h">1h</option>
+          </select>
+        </label>
+        <label>Pause DD %
+          <input name="pause_drawdown_pct" type="number" value="15" min="0" max="90" step="0.5" />
+        </label>
+        <label>TP on
+          <select name="tp_on">
+            <option value="whole_bag" selected>Whole bag</option>
+            <option value="each_buy">Each buy</option>
+          </select>
+        </label>
+        <label>SL on
+          <select name="sl_on">
+            <option value="whole_bag" selected>Whole bag</option>
+            <option value="each_buy">Each buy</option>
+          </select>
+        </label>
         <button type="submit" class="btn-primary">Start DCA</button>
         <button type="button" id="btnDcaRun" class="btn-secondary">Run due now</button>
       </form>
+      <p id="dcaPreview" class="empty-hint">$50 daily, cap $400 → at most 8 fills. Skip if 1d RSI &gt; 70. Take profit +10% from average bag.</p>
       <div class="table-scroll roomy">
         <table id="dcaTable">
-          <thead><tr><th>#</th><th>Coin</th><th>$</th><th>Schedule</th><th>Runs</th><th>Spent</th><th>Next</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>#</th><th>Coin</th><th>$</th><th>Schedule</th>
+              <th>Spent / Cap</th><th>Left</th><th>Next</th><th>Fills left</th>
+              <th>Last skip</th><th></th><th></th>
+            </tr>
+          </thead>
           <tbody></tbody>
         </table>
       </div>

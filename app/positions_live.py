@@ -56,6 +56,9 @@ def enrich_open_positions(positions: list[dict[str, Any]], prices: dict[str, flo
         distance_to_sl_pct = ((mark - float(sl)) / mark * 100) if sl and mark else None
         distance_to_tp_pct = ((float(tp) - mark) / mark * 100) if tp and mark else None
 
+        horizon = meta.get("horizon_label") or meta.get("horizon") or ""
+        signal_tf = meta.get("signal_tf") or ""
+        plan_label = " ".join(x for x in (str(horizon), str(signal_tf)) if x).strip() or None
         out.append(
             {
                 **p,
@@ -76,6 +79,17 @@ def enrich_open_positions(positions: list[dict[str, Any]], prices: dict[str, flo
                 "distance_to_sl_pct": round(distance_to_sl_pct, 3) if distance_to_sl_pct is not None else None,
                 "distance_to_tp_pct": round(distance_to_tp_pct, 3) if distance_to_tp_pct is not None else None,
                 "mode": meta.get("mode") or "paper",
+                "horizon": meta.get("horizon"),
+                "horizon_label": meta.get("horizon_label") or horizon,
+                "signal_tf": signal_tf or None,
+                "chart_tf": meta.get("chart_tf") or signal_tf or None,
+                "chart_range": meta.get("chart_range"),
+                "expected_hold": meta.get("expected_hold"),
+                "invalidation_at": meta.get("invalidation_at"),
+                "invalidation_bars": meta.get("invalidation_bars"),
+                "invalidation_rule": meta.get("invalidation_rule"),
+                "plan_label": plan_label,
+                "entry_price": entry,
             }
         )
     return out

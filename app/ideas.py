@@ -11,6 +11,7 @@ from app.ai_strategy import propose_strategy
 from app.arbitrage import scan_arbitrage
 from app.broker import PaperBroker
 from app.config import get_settings
+from app.cycle import resolve_spot_action
 from app.db import dumps, get_db, utcnow
 from app.market import enrich_with_indicators, fetch_tickers
 from app.research import run_research
@@ -88,14 +89,19 @@ def build_money_ideas() -> dict[str, Any]:
     proposal_ai = propose_strategy(tickers, research, portfolio_for_ai)
 
     open_count = len(portfolio["positions"])
-    holding = {p["symbol"] for p in portfolio["positions"]}
+    holding_map = {p["symbol"]: p for p in portfolio["positions"]}
+    holding = set(holding_map)
+    ticker_map = {t["symbol"]: t for t in tickers}
     daily_pnl = (equity - settings.starting_equity) / settings.starting_equity if settings.starting_equity else 0
+    src = proposal_ai.get("source")
 
     candidates: list[dict[str, Any]] = []
     idx = 0
 
     def add_cand(raw: dict[str, Any]) -> None:
         nonlocal idx
+        raw.setdefault("source", src)
+        raw["_ticker"] = ticker_map.get(raw.get("symbol"))
         candidates.append(enrich_candidate(raw, equity=equity, cash=cash, max_position_pct=settings.max_position_pct))
         idx += 1
 
@@ -105,16 +111,55 @@ def build_money_ideas() -> dict[str, Any]:
             continue
         if not decision.get("price"):
             decision["price"] = prices.get(sym)
-        action = (decision.get("action") or "hold").lower()
+        raw_action = (decision.get("action") or "hold").lower()
+        action, skip_reason = resolve_spot_action(
+            raw_action, (holding_map.get(sym) or {}).get("side")
+        )
+        rationale = decision.get("rationale") or ""
+        if skip_reason:
+            rationale = "No short — paper spot desk. Stay flat."
+        elif action == "close" and raw_action in ("sell", "short"):
+            rationale = "Exit long on opposing signal — " + rationale
         cand_id = f"t{idx}"
         # Force wallet-scaled size if model under/over sizes
         want = float(decision.get("size_pct_equity") or suggested)
         want = max(0.01, min(want, settings.max_position_pct))
         decision["size_pct_equity"] = want
-        if decision.get("stop_loss_pct") is None:
-            decision["stop_loss_pct"] = 0.02
-        if decision.get("take_profit_pct") is None:
-            decision["take_profit_pct"] = 0.04
+        plan_keys = {
+            "horizon": decision.get("horizon"),
+            "signal_tf": decision.get("signal_tf"),
+            "expected_hold": decision.get("expected_hold"),
+            "invalidation_bars": decision.get("invalidation_bars"),
+            "rsi_14": decision.get("rsi_14"),
+            "trend": decision.get("trend"),
+            "indicators_tf": decision.get("indicators_tf"),
+            "source": src or decision.get("source"),
+        }
+
+        if skip_reason:
+            add_cand(
+                {
+                    "id": cand_id,
+                    "kind": "trade",
+                    "symbol": sym,
+                    "action": action,
+                    "confidence": float(decision.get("confidence") or 0),
+                    "size_pct_equity": 0,
+                    "clipped_size_pct": 0,
+                    "price": decision.get("price"),
+                    "strategy": decision.get("strategy") or "grok_discretionary",
+                    "rationale": rationale,
+                    "stop_loss_pct": decision.get("stop_loss_pct"),
+                    "take_profit_pct": decision.get("take_profit_pct"),
+                    "selectable": False,
+                    "selected_default": False,
+                    "risk_ok": False,
+                    "risk_reason": skip_reason,
+                    "block_reason": "No short — paper spot desk. Stay flat.",
+                    **plan_keys,
+                }
+            )
+            continue
 
         if action == "hold" or not decision.get("price"):
             add_cand(
@@ -128,19 +173,20 @@ def build_money_ideas() -> dict[str, Any]:
                     "clipped_size_pct": 0,
                     "price": decision.get("price"),
                     "strategy": decision.get("strategy") or "grok_discretionary",
-                    "rationale": decision.get("rationale") or "",
+                    "rationale": rationale,
                     "stop_loss_pct": decision.get("stop_loss_pct"),
                     "take_profit_pct": decision.get("take_profit_pct"),
                     "selectable": False,
                     "selected_default": False,
                     "risk_ok": False,
                     "risk_reason": "hold_or_no_price",
+                    **plan_keys,
                 }
             )
             continue
 
         verdict = validate_decision(
-            decision,
+            {**decision, "action": action},
             equity=equity,
             cash=cash,
             open_positions=open_count,
@@ -160,14 +206,15 @@ def build_money_ideas() -> dict[str, Any]:
                 "strategy": decision.get("strategy")
                 or proposal_ai.get("preferred_method")
                 or "grok_discretionary",
-                "rationale": decision.get("rationale") or "",
-                "stop_loss_pct": float(decision.get("stop_loss_pct") or 0.02),
-                "take_profit_pct": float(decision.get("take_profit_pct") or 0.04),
+                "rationale": rationale,
+                "stop_loss_pct": decision.get("stop_loss_pct"),
+                "take_profit_pct": decision.get("take_profit_pct"),
                 "slippage_pct": 0.001,
                 "selectable": verdict.ok,
                 "selected_default": verdict.ok,
                 "risk_ok": verdict.ok,
                 "risk_reason": verdict.reason,
+                **plan_keys,
             }
         )
 

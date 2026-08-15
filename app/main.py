@@ -187,12 +187,18 @@ class CrossTradeIn(BaseModel):
 
 class DcaCreateIn(BaseModel):
     symbol: str = "BTC/USDT"
-    amount_quote: float = Field(50, gt=0)
+    amount_quote: float = Field(50, gt=0, le=100_000)
     schedule: str = Field("daily", examples=["daily", "weekly", "monthly", "hourly", "custom"])
     interval_hours: float | None = Field(24, description="Used when schedule=custom")
     stop_loss_pct: float = Field(0.05, ge=0.001, le=0.5)
     take_profit_pct: float = Field(0.1, ge=0.001, le=2.0)
     run_immediately: bool = True
+    max_allocation_usdt: float | None = Field(None, gt=0, le=1_000_000, description="Default: amount × 8")
+    skip_if_rsi_above: float | None = Field(70, ge=1, le=100)
+    condition_tf: str | None = Field("1d", pattern="^(1d|4h|1h)$")
+    pause_drawdown_pct: float | None = Field(15, ge=0, le=90)
+    tp_on: str | None = Field("whole_bag", examples=["whole_bag", "each_buy"])
+    sl_on: str | None = Field("whole_bag", examples=["whole_bag", "each_buy"])
 
 
 class TrailIn(BaseModel):
@@ -570,6 +576,12 @@ def dca_create(body: DcaCreateIn):
             stop_loss_pct=body.stop_loss_pct,
             take_profit_pct=body.take_profit_pct,
             run_immediately=body.run_immediately,
+            max_allocation_usdt=body.max_allocation_usdt,
+            skip_if_rsi_above=body.skip_if_rsi_above,
+            condition_tf=body.condition_tf,
+            pause_drawdown_pct=body.pause_drawdown_pct,
+            tp_on=body.tp_on,
+            sl_on=body.sl_on,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

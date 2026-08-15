@@ -12,6 +12,17 @@ from app.db import dumps, get_db, loads, row_to_dict, rows_to_list, utcnow
 from app.market import enrich_with_indicators, fetch_tickers
 from app.research import run_research
 from app.risk import validate_decision
+from app.timeframe_plan import attach_timeframe_plan, plan_slice
+
+
+def resolve_spot_action(action: str, holding_side: str | None) -> tuple[str, str | None]:
+    """Paper spot: sell/short closes a long; otherwise refuse (never silent buy)."""
+    act = (action or "hold").lower()
+    if act in ("sell", "short"):
+        if holding_side == "long":
+            return "close", None
+        return act, "no_short_paper_spot"
+    return act, None
 
 
 def _daily_pnl_pct(broker: PaperBroker) -> float:
@@ -71,10 +82,13 @@ def propose_cycle() -> dict[str, Any]:
     proposal_ai = propose_strategy(tickers, research, portfolio_for_ai)
 
     open_count = len(portfolio["positions"])
-    holding = {p["symbol"] for p in portfolio["positions"]}
+    holding_map = {p["symbol"]: p for p in portfolio["positions"]}
+    holding = set(holding_map)
+    ticker_map = {t["symbol"]: t for t in tickers}
     daily_pnl = _daily_pnl_pct(broker)
     equity = float(portfolio_for_ai["equity"])
     cash = float(portfolio_for_ai["cash"])
+    src = proposal_ai.get("source")
 
     candidates: list[dict[str, Any]] = []
     for i, decision in enumerate(proposal_ai.get("decisions") or []):
@@ -84,21 +98,53 @@ def propose_cycle() -> dict[str, Any]:
         if not decision.get("price"):
             decision["price"] = prices.get(sym)
 
+        raw_action = (decision.get("action") or "hold").lower()
+        action, skip_reason = resolve_spot_action(
+            raw_action, (holding_map.get(sym) or {}).get("side")
+        )
+        if skip_reason and raw_action in ("sell", "short"):
+            decision["rationale"] = "No short — paper spot desk. Stay flat."
+        elif action == "close" and raw_action in ("sell", "short"):
+            decision["rationale"] = "Exit long on opposing signal — " + (decision.get("rationale") or "")
+
         cand_id = f"c{i}"
-        base = {
-            "id": cand_id,
-            "index": i,
-            "symbol": sym,
-            "action": (decision.get("action") or "hold").lower(),
-            "confidence": float(decision.get("confidence") or 0),
-            "size_pct_equity": float(decision.get("size_pct_equity") or 0),
-            "strategy": decision.get("strategy") or proposal_ai.get("preferred_method") or "grok_discretionary",
-            "rationale": decision.get("rationale") or "",
-            "stop_loss_pct": decision.get("stop_loss_pct"),
-            "take_profit_pct": decision.get("take_profit_pct"),
-            "price": decision.get("price"),
-            "selected_default": False,
-        }
+        base = attach_timeframe_plan(
+            {
+                "id": cand_id,
+                "index": i,
+                "symbol": sym,
+                "action": action,
+                "confidence": float(decision.get("confidence") or 0),
+                "size_pct_equity": float(decision.get("size_pct_equity") or 0),
+                "strategy": decision.get("strategy") or proposal_ai.get("preferred_method") or "grok_discretionary",
+                "rationale": decision.get("rationale") or "",
+                "stop_loss_pct": decision.get("stop_loss_pct"),
+                "take_profit_pct": decision.get("take_profit_pct"),
+                "price": decision.get("price"),
+                "selected_default": False,
+                "source": src or decision.get("source"),
+                "horizon": decision.get("horizon"),
+                "signal_tf": decision.get("signal_tf"),
+                "expected_hold": decision.get("expected_hold"),
+                "invalidation_bars": decision.get("invalidation_bars"),
+            },
+            ticker=ticker_map.get(sym),
+            source=src or decision.get("source"),
+        )
+        if skip_reason:
+            candidates.append(
+                {
+                    **base,
+                    "risk_ok": False,
+                    "risk_reason": skip_reason,
+                    "clipped_size_pct": 0,
+                    "est_notional": 0,
+                    "selectable": False,
+                    "selected_default": False,
+                    "block_reason": "No short — paper spot desk. Stay flat.",
+                }
+            )
+            continue
 
         if not base["price"]:
             candidates.append(
@@ -114,7 +160,7 @@ def propose_cycle() -> dict[str, Any]:
             continue
 
         verdict = validate_decision(
-            decision,
+            {**decision, "action": action},
             equity=equity,
             cash=cash,
             open_positions=open_count,
@@ -325,6 +371,13 @@ def execute_selected(
             results.append({"candidate": cand, "status": "rejected", "reason": "no_price"})
             continue
 
+        pos = next((p for p in portfolio["positions"] if p["symbol"] == sym), None)
+        holding_side = (pos or {}).get("side")
+        action, skip_reason = resolve_spot_action(cand.get("action"), holding_side)
+        if skip_reason:
+            results.append({"candidate": cand, "status": "skipped", "reason": skip_reason})
+            continue
+
         sl = float(ov.get("stop_loss_pct") if ov.get("stop_loss_pct") is not None else cand.get("stop_loss_pct") or 0.02)
         tp = float(ov.get("take_profit_pct") if ov.get("take_profit_pct") is not None else cand.get("take_profit_pct") or 0.04)
         slip = float(ov.get("slippage_pct") if ov.get("slippage_pct") is not None else cand.get("slippage_pct") or 0.001)
@@ -339,10 +392,10 @@ def execute_selected(
 
         sizing = size_from_wallet(equity, cash, size_pct, settings.max_position_pct)
         size_pct = sizing["size_pct"]
-        detail = levels(action=cand["action"], entry=price, stop_loss_pct=sl, take_profit_pct=tp, slippage_pct=slip)
+        detail = levels(action=action, entry=price, stop_loss_pct=sl, take_profit_pct=tp, slippage_pct=slip)
 
         decision = {
-            "action": cand["action"],
+            "action": action,
             "confidence": max(float(cand.get("confidence") or 0), settings.min_confidence),
             "size_pct_equity": size_pct,
             "symbol": sym,
@@ -375,8 +428,9 @@ def execute_selected(
             "proposal_id": proposal_id,
             "approved_by": "user",
             "user_override": bool(ov),
+            **plan_slice(cand),
         }
-        if cand["action"] == "close":
+        if action == "close":
             fill = run_close(
                 symbol=sym,
                 price=detail["entry_price_est"],

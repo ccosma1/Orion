@@ -31,6 +31,17 @@ def check_and_close_levels() -> dict[str, Any]:
         if not hit:
             continue
         reason = "stop_loss_hit" if hit == "at_or_below_stop" else "take_profit_hit"
+        meta = p.get("meta") or {}
+        # Paper / DCA bags must never trigger a CEX market sell
+        force_paper = bool(meta.get("dca_paper")) or str(meta.get("mode") or "paper") in (
+            "paper",
+            "",
+        )
+        if meta.get("live_order_id") or str(meta.get("mode") or "").lower() in (
+            "live",
+            "xportal_guided",
+        ):
+            force_paper = False
         try:
             fill = run_close(
                 symbol=p["symbol"],
@@ -42,7 +53,9 @@ def check_and_close_levels() -> dict[str, Any]:
                     "auto": True,
                     "level_hit": hit,
                     "unrealized_at_close": p.get("unrealized_pnl"),
+                    "force_paper": force_paper,
                 },
+                force_paper=force_paper,
             )
             from app.alerts import add_alert
             from app.notify import notify

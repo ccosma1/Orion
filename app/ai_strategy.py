@@ -20,6 +20,10 @@ DECISION_SCHEMA = {
             "rationale": "short reason",
             "stop_loss_pct": 0.02,
             "take_profit_pct": 0.04,
+            "horizon": "scalp|intraday|swing|position",
+            "signal_tf": "15m|1h|4h|1d",
+            "expected_hold": "1d–5d",
+            "invalidation_bars": 6,
         }
     ],
     "market_view": "one paragraph",
@@ -35,6 +39,11 @@ Rules:
 - If uncertain, HOLD.
 - Prefer fewer high-quality bets over many weak ones.
 - Paper or live — same discipline.
+- This is a paper spot desk: no naked shorts. If a long is held and the signal flips, action=close. If not holding, do not propose sell/short.
+- Every buy/sell/close MUST include horizon (scalp|intraday|swing|position), signal_tf (15m|1h|4h|1d), expected_hold, and invalidation_bars.
+- momentum_trend → swing, signal_tf=4h, hold 1d–5d, invalidate after 6 bars.
+- mean_reversion → intraday, signal_tf=1h, hold 2h–12h, invalidate after 4 bars.
+- grok_discretionary / other → pick a horizon (default swing 4h). Never omit the timeframe plan.
 - Output ONLY valid JSON matching the schema. No markdown fences.
 """
 
@@ -88,18 +97,26 @@ def _rule_based_fallback(
                 action = "close"
                 rationale = "Exit short on opposing signal — " + rationale
 
+        from app.timeframe_plan import attach_timeframe_plan
+
         decisions.append(
-            {
-                "symbol": t["symbol"],
-                "action": action,
-                "confidence": confidence,
-                "size_pct_equity": 0.05 if action in ("buy", "sell") else 0.0,
-                "strategy": strategy,
-                "rationale": rationale,
-                "stop_loss_pct": 0.02,
-                "take_profit_pct": 0.04,
-                "price": t["price"],
-            }
+            attach_timeframe_plan(
+                {
+                    "symbol": t["symbol"],
+                    "action": action,
+                    "confidence": confidence,
+                    "size_pct_equity": 0.05 if action in ("buy", "sell") else 0.0,
+                    "strategy": strategy,
+                    "rationale": rationale,
+                    "price": t["price"],
+                    "source": "rule_based_fallback",
+                    "rsi_14": rsi,
+                    "trend": trend,
+                    "indicators_tf": t.get("indicators_tf") or "1h",
+                },
+                ticker=t,
+                source="rule_based_fallback",
+            )
         )
 
     # Keep only non-hold for execution interest, but return all for audit
@@ -175,8 +192,13 @@ def call_grok(payload: dict[str, Any]) -> dict[str, Any]:
         data["source"] = "grok"
         # Attach live prices for executor
         price_map = {t["symbol"]: t["price"] for t in payload["tickers"]}
+        ticker_map = {t["symbol"]: t for t in payload["tickers"]}
+        from app.timeframe_plan import attach_timeframe_plan
+
         for d in data.get("decisions", []):
             d.setdefault("price", price_map.get(d.get("symbol")))
+            d["source"] = "grok"
+            d.update(attach_timeframe_plan(d, ticker=ticker_map.get(d.get("symbol")), source="grok"))
         return data
     except Exception as exc:
         fb = _rule_based_fallback(

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.config import get_settings
-from app.db import dumps, get_db, row_to_dict, rows_to_list, utcnow
+from app.db import dumps, get_db, loads, row_to_dict, rows_to_list, utcnow
 from app.security import decrypt_secret, encrypt_secret
 
 
@@ -128,17 +128,35 @@ class PaperBroker:
                 if notional <= 0 or notional > cash:
                     return {"status": "rejected", "reason": "insufficient_cash"}
                 qty = notional / price
+                old_meta = loads(existing.get("meta_json"), {}) if existing else {}
+                if not isinstance(old_meta, dict):
+                    old_meta = {}
                 pos_meta = {
+                    **old_meta,
                     **(meta or {}),
                     "entry_price": price,
                     "amount_usdt": notional,
                 }
                 if existing:
-                    # average up
+                    # average up — keep earlier timeframe plan if the new ticket omitted it
                     new_qty = float(existing["qty"]) + qty
                     new_entry = (
                         float(existing["qty"]) * float(existing["entry_price"]) + notional
                     ) / new_qty
+                    pos_meta["entry_price"] = new_entry
+                    for k in (
+                        "horizon",
+                        "horizon_label",
+                        "signal_tf",
+                        "chart_tf",
+                        "chart_range",
+                        "expected_hold",
+                        "invalidation_bars",
+                        "invalidation_at",
+                        "invalidation_rule",
+                    ):
+                        if old_meta.get(k) and not (meta or {}).get(k):
+                            pos_meta[k] = old_meta[k]
                     conn.execute(
                         "UPDATE positions SET qty = ?, entry_price = ?, strategy = ?, meta_json = ? WHERE symbol = ?",
                         (new_qty, new_entry, strategy, dumps(pos_meta), symbol),

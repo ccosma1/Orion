@@ -270,26 +270,38 @@ def _demo_klines(symbol: str, limit: int) -> list[dict[str, float]]:
     return out
 
 
-def enrich_with_indicators(tickers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def indicators_for_interval(symbol: str, interval: str = "1h", limit: int = 48) -> dict[str, Any]:
+    """RSI(14) + SMA trend on a stated candle TF."""
+    klines = fetch_klines(symbol, interval=interval, limit=limit)
+    closes = [k["close"] for k in klines] if klines else []
+    price = closes[-1] if closes else 0.0
+    rsi = compute_rsi(closes) if len(closes) >= 15 else 50.0
+    sma_fast = _sma(closes, 8) if len(closes) >= 8 else price
+    sma_slow = _sma(closes, 21) if len(closes) >= 21 else price
+    trend = "up" if sma_fast > sma_slow else "down" if sma_fast < sma_slow else "flat"
+    momentum = (closes[-1] / closes[-6] - 1) * 100 if len(closes) >= 6 else 0.0
+    return {
+        "rsi_14": round(rsi, 2),
+        "sma_fast": round(sma_fast, 6) if sma_fast else 0,
+        "sma_slow": round(sma_slow, 6) if sma_slow else 0,
+        "trend": trend,
+        "momentum_6bar_pct": round(momentum, 3),
+        "indicators_tf": interval,
+    }
+
+
+def enrich_with_indicators(
+    tickers: list[dict[str, Any]],
+    interval: str = "1h",
+    limit: int = 48,
+) -> list[dict[str, Any]]:
     enriched = []
     for t in tickers:
-        klines = fetch_klines(t["symbol"])
-        closes = [k["close"] for k in klines] if klines else [t["price"]]
-        rsi = compute_rsi(closes) if len(closes) >= 15 else 50.0
-        sma_fast = _sma(closes, 8) if len(closes) >= 8 else t["price"]
-        sma_slow = _sma(closes, 21) if len(closes) >= 21 else t["price"]
-        trend = "up" if sma_fast > sma_slow else "down" if sma_fast < sma_slow else "flat"
-        momentum = (closes[-1] / closes[-6] - 1) * 100 if len(closes) >= 6 else t.get("change_24h_pct", 0)
-        enriched.append(
-            {
-                **t,
-                "rsi_14": round(rsi, 2),
-                "sma_fast": round(sma_fast, 6),
-                "sma_slow": round(sma_slow, 6),
-                "trend": trend,
-                "momentum_6bar_pct": round(momentum, 3),
-            }
-        )
+        ind = indicators_for_interval(t["symbol"], interval=interval, limit=limit)
+        if not ind.get("sma_fast") and t.get("price"):
+            ind["sma_fast"] = t["price"]
+            ind["sma_slow"] = t["price"]
+        enriched.append({**t, **ind})
     return enriched
 
 

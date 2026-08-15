@@ -29,6 +29,14 @@ FIRST SESSION
   3. Wallet for full multi-chain view
   4. LIVE only when you mean it
 
+TIMEFRAME
+  Every idea shows Scalp 15m / Intraday 1h / Swing 4h / Position 1d, hold window, and when it dies.
+  After Start, the open position still shows Plan + SL + TP. No shorts on this paper spot desk.
+
+DCA
+  Caps spend (default $ per buy × 8), skips if RSI is high, pauses on bag drawdown, TP from bag average.
+  Next run is a countdown. Auto-buy is paper and only while Orion is open.
+
 NEVER paste seed phrases or passwords.
 
 NOT FINANCIAL ADVICE — experimental software.

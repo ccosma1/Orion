@@ -383,6 +383,61 @@ document.getElementById("liveToggle").onchange = async (e) => {
 };
 
 /* Ideas */
+function ideaActionLabel(c) {
+  const a = String(c.action || "").toLowerCase();
+  if (c.risk_reason === "no_short_paper_spot" || a === "sell" || a === "short") return "STAY FLAT";
+  if (a === "close") return "CLOSE";
+  if (a === "buy" || a === "long") return "BUY";
+  return (a || "HOLD").toUpperCase();
+}
+
+function fmtInvTime(iso) {
+  if (!iso) return "—";
+  const s = String(iso).replace("T", " ");
+  return s.length >= 16 ? `${s.slice(0, 16)} UTC` : s;
+}
+
+function liveLevelsFor(c) {
+  const slPct = Number(document.querySelector(`.fld-sl[data-id="${c.id}"]`)?.value || (c.stop_loss_pct || 0.02) * 100) / 100;
+  const tpPct = Number(document.querySelector(`.fld-tp[data-id="${c.id}"]`)?.value || (c.take_profit_pct || 0.04) * 100) / 100;
+  const entry = Number(c.entry_price_est || c.price || 0);
+  const act = String(c.action || "buy").toLowerCase();
+  if (!entry) return { entry: null, sl: c.stop_loss_price, tp: c.take_profit_price };
+  if (act === "close" || act === "sell") {
+    return { entry, sl: entry * (1 + slPct), tp: entry * (1 - tpPct) };
+  }
+  return { entry, sl: entry * (1 - slPct), tp: entry * (1 + tpPct) };
+}
+
+function applyIdeaChart(c) {
+  if (!c || !c.symbol) return;
+  const range = c.chart_range || { "15m": "1d", "1h": "1d", "4h": "1w", "1d": "1m" }[c.signal_tf] || "1w";
+  const lv = liveLevelsFor(c);
+  window._chartLevels = { symbol: c.symbol, entry: lv.entry, sl: lv.sl, tp: lv.tp };
+  const sel = document.getElementById("chartSymbol");
+  if (sel) {
+    if (![...sel.options].some((o) => o.value === c.symbol)) {
+      const opt = document.createElement("option");
+      opt.value = c.symbol;
+      opt.textContent = c.symbol;
+      sel.appendChild(opt);
+    }
+    sel.value = c.symbol;
+  }
+  loadChart(c.symbol, range);
+}
+
+function confirmLine(c) {
+  if (c.confirm_sentence) return c.confirm_sentence;
+  const coin = (c.symbol || "?").replace(/\/.*/, "");
+  const act = String(c.action || "").toLowerCase();
+  const side = act === "close" ? "CLOSE" : act === "buy" || act === "long" ? "LONG" : "FLAT";
+  const label = c.horizon_label || "Swing";
+  const tf = c.signal_tf || "4h";
+  const hold = String(c.expected_hold || "1d–5d").replace("1d–5d", "1–5d");
+  return `${coin} ${side} · ${label} ${tf} · hold ${hold} · dead if ${tf} close beyond SL or after ${fmtInvTime(c.invalidation_at)}`;
+}
+
 function renderIdeas(p) {
   currentProposal = p;
   topIdeaId = null;
@@ -395,14 +450,20 @@ function renderIdeas(p) {
     return;
   }
   const sz = p.sizing || {};
-  document.getElementById("proposalMeta").textContent = `${p.source || ""} · ${p.regime || ""}`;
+  const srcChip =
+    p.source === "rule_based_fallback" || p.source === "rules"
+      ? "Rules (1h RSI)"
+      : p.source === "grok"
+        ? "Grok"
+        : p.source || "";
+  document.getElementById("proposalMeta").textContent = `${srcChip} · ${p.regime || ""}`;
   document.getElementById("sizingNote").textContent =
     `Equity ${money(sz.equity)} · cash ${money(sz.cash)} · stable ${(p.wallet && p.wallet.quote_asset) || ""} · edit amount/SL/TP then start`;
 
   const selectable = (p.candidates || []).filter((c) => c.selectable);
   if (selectable[0]) topIdeaId = selectable[0].id;
 
-  (p.candidates || []).forEach((c, i) => {
+  (p.candidates || []).forEach((c) => {
     const card = document.createElement("div");
     card.className = "idea-card " + (c.selectable ? "allowed" : "blocked");
     const coin = (c.symbol || "").replace(/\/.*/, "");
@@ -410,13 +471,21 @@ function renderIdeas(p) {
     const tp = ((c.take_profit_pct || 0.04) * 100).toFixed(1);
     const slip = ((c.slippage_pct || 0.001) * 100).toFixed(2);
     const isTop = c.id === topIdeaId;
+    const noShort = c.risk_reason === "no_short_paper_spot";
+    const srcLabel = c.source_label || (c.source === "grok" ? "Grok" : c.source === "rule_based_fallback" ? `Rules (${c.indicators_tf || "1h"} RSI)` : "Grok");
+    const hz = c.horizon_label || "Swing";
+    const tf = c.signal_tf || "4h";
     card.innerHTML = `
       <div class="idea-card-top">
         <h3>
           <input type="checkbox" class="idea-check" data-id="${c.id}" ${c.selectable && (isTop || c.selected_default) ? "checked" : ""} ${c.selectable ? "" : "disabled"} />
-          ${isTop ? "★ " : ""}${c.kind} ${coin} ${c.action}
+          ${isTop ? "★ " : ""}${c.kind || "trade"} ${coin} ${ideaActionLabel(c)}
         </h3>
-        <span class="muted small">${pct((c.confidence || 0) * 100)} conf</span>
+        <span>
+          <span class="chip chip-soft">${srcLabel}</span>
+          <span class="chip">${hz} · ${tf}</span>
+          <span class="muted small">${pct((c.confidence || 0) * 100)} conf</span>
+        </span>
       </div>
       <div class="idea-meta">
         <div><span class="k">Entry</span><span class="v">${c.entry_price_est != null ? Number(c.entry_price_est).toLocaleString() : "—"}</span></div>
@@ -425,6 +494,9 @@ function renderIdeas(p) {
         <div><span class="k">Risk</span><span class="v neg">${money(c.risk_usdt)}</span></div>
         <div><span class="k">Reward</span><span class="v pos">${money(c.reward_usdt)}</span></div>
         <div><span class="k">R:R</span><span class="v">${c.risk_reward ?? "—"}</span></div>
+        <div><span class="k">Signal TF</span><span class="v">${tf}</span></div>
+        <div><span class="k">Hold</span><span class="v">${c.expected_hold || "—"}</span></div>
+        <div><span class="k">Invalidates</span><span class="v">${c.invalidation_bars || "—"}×${tf} · ${fmtInvTime(c.invalidation_at)}</span></div>
       </div>
       <div class="idea-controls">
         <label>Amount <input type="number" class="fld-amount" data-id="${c.id}" value="${c.amount_usdt || 0}" ${c.selectable ? "" : "disabled"} /></label>
@@ -432,11 +504,20 @@ function renderIdeas(p) {
         <label>TP% <input type="number" class="fld-tp" data-id="${c.id}" value="${tp}" step="0.1" ${c.selectable ? "" : "disabled"} /></label>
         <label>Slip% <input type="number" class="fld-slip" data-id="${c.id}" value="${slip}" step="0.01" ${c.selectable ? "" : "disabled"} /></label>
       </div>
-      <p class="idea-summary">${c.trade_summary || c.rationale || ""}</p>`;
+      <p class="idea-summary">${noShort ? "No short — paper spot desk. Stay flat." : c.trade_summary || c.rationale || ""}</p>`;
+    card.addEventListener("click", () => applyIdeaChart(c));
+    card.querySelector(".idea-check")?.addEventListener("change", (ev) => {
+      if (ev.target.checked) applyIdeaChart(c);
+    });
+    ["fld-sl", "fld-tp"].forEach((cls) => {
+      card.querySelector(`.${cls}`)?.addEventListener("input", () => applyIdeaChart(c));
+    });
     root.appendChild(card);
   });
   document.getElementById("btnExecuteSelected").disabled = !selectable.length;
   document.getElementById("btnStartBest").disabled = !topIdeaId;
+  const focus = (p.candidates || []).find((c) => c.id === topIdeaId) || (p.candidates || [])[0];
+  if (focus) applyIdeaChart(focus);
 }
 
 function collectOverrides(ids) {
@@ -492,9 +573,16 @@ async function startSelected() {
   }
   const overrides = collectOverrides(ids);
   const live = document.getElementById("liveToggle").checked;
-  const detail = overrides
-    .map((o) => `• ${o.id}: ${money(o.amount_usdt)} SL ${((o.stop_loss_pct || 0) * 100).toFixed(1)}% TP ${((o.take_profit_pct || 0) * 100).toFixed(1)}%`)
-    .join("<br/>");
+  const detail = ids
+    .map((id) => {
+      const c = (currentProposal.candidates || []).find((x) => x.id === id) || {};
+      const o = overrides.find((x) => x.id === id) || {};
+      const act = String(c.action || "").toLowerCase();
+      const side =
+        act === "close" ? "CLOSE LONG" : act === "buy" || act === "long" ? "LONG BUY" : "STAY FLAT";
+      return `<p><strong>${side}</strong> — ${confirmLine(c)}<br/>${money(o.amount_usdt)} · SL ${((o.stop_loss_pct || 0) * 100).toFixed(1)}% · TP ${((o.take_profit_pct || 0) * 100).toFixed(1)}%</p>`;
+    })
+    .join("");
   const go = await showModal({
     title: live ? "Confirm LIVE trades" : "Confirm paper trades",
     danger: live,
@@ -537,15 +625,16 @@ async function startSelected() {
       note: mode === "xportal_guided" ? "Complete the swap in xPortal, then mark intent Done in Wallet." : "",
     });
   }
-  // Store SL/TP for chart overlays from overrides
+  // Store SL/TP for chart overlays from user overrides (not pre-edit card)
   if (overrides[0] && currentProposal) {
     const cand = (currentProposal.candidates || []).find((c) => c.id === overrides[0].id);
     if (cand) {
+      const lv = liveLevelsFor({ ...cand, id: overrides[0].id });
       window._chartLevels = {
         symbol: cand.symbol,
-        entry: cand.entry_price_est || cand.price,
-        sl: cand.stop_loss_price,
-        tp: cand.take_profit_price,
+        entry: lv.entry || cand.entry_price_est || cand.price,
+        sl: lv.sl,
+        tp: lv.tp,
       };
     }
   }
@@ -1307,16 +1396,37 @@ async function refresh() {
   (dash.active_trades || []).forEach((p) => {
     const pnl = Number(p.unrealized_pnl || 0);
     const pnlPct = Number(p.unrealized_pnl_pct || 0);
+    const plan = p.plan_label || [p.horizon_label || p.horizon, p.signal_tf].filter(Boolean).join(" ") || "—";
+    const slTxt = p.stop_loss_price != null ? Number(p.stop_loss_price).toLocaleString() : "—";
+    const tpTxt = p.take_profit_price != null ? Number(p.take_profit_price).toLocaleString() : "—";
     const tr = document.createElement("tr");
+    tr.style.cursor = "pointer";
+    tr.title = "Load chart with this plan's SL/TP";
     tr.innerHTML = `<td><strong>${p.symbol.replace(/\/.*/, "")}</strong></td>
       <td>${p.mark_price != null ? Number(p.mark_price).toLocaleString() : "—"}</td>
       <td class="${pnl >= 0 ? "pos" : "neg"}">${money(pnl)}</td>
       <td class="${pnlPct >= 0 ? "pos" : "neg"}">${pnlPct.toFixed(1)}%</td>
+      <td>${plan}</td>
+      <td class="neg">${slTxt}</td>
+      <td class="pos">${tpTxt}</td>
       <td class="${p.result === "winning" ? "pos" : p.result === "losing" ? "neg" : ""}">${p.result_label || "—"}</td>
       <td>
         <button type="button" class="btn-text btn-trail" data-sym="${p.symbol}">Trail</button>
         <button type="button" class="btn-text btn-close" data-sym="${p.symbol}">Close</button>
       </td>`;
+    tr.addEventListener("click", (ev) => {
+      if (ev.target.closest("button")) return;
+      const range = p.chart_range || { "15m": "1d", "1h": "1d", "4h": "1w", "1d": "1m" }[p.signal_tf] || "1w";
+      window._chartLevels = {
+        symbol: p.symbol,
+        entry: p.entry_price,
+        sl: p.stop_loss_price,
+        tp: p.take_profit_price,
+      };
+      const sel = document.getElementById("chartSymbol");
+      if (sel) sel.value = p.symbol;
+      loadChart(p.symbol, range);
+    });
     ptb.appendChild(tr);
   });
   document.querySelectorAll(".btn-close").forEach((btn) => {
@@ -1809,24 +1919,66 @@ document.getElementById("btnLiveCheck").onclick = withBusy(async () => {
 
 document.getElementById("dcaSchedule").onchange = (e) => {
   document.getElementById("dcaCustomHoursWrap").classList.toggle("hidden", e.target.value !== "custom");
+  paintDcaPreview();
 };
+
+function dcaFormValues() {
+  const fd = new FormData(document.getElementById("dcaForm"));
+  const amt = Number(fd.get("amount_quote") || 50);
+  const capRaw = fd.get("max_allocation_usdt");
+  const cap = capRaw ? Number(capRaw) : amt * 8;
+  return {
+    symbol: String(fd.get("symbol") || "BTC/USDT"),
+    amount_quote: amt,
+    schedule: String(fd.get("schedule") || "daily"),
+    interval_hours: Number(fd.get("interval_hours") || 24),
+    stop_loss_pct: Number(fd.get("stop_loss_pct")) / 100,
+    take_profit_pct: Number(fd.get("take_profit_pct")) / 100,
+    max_allocation_usdt: capRaw ? Number(capRaw) : null,
+    skip_if_rsi_above: Number(fd.get("skip_if_rsi_above") || 70),
+    condition_tf: String(fd.get("condition_tf") || "1d"),
+    pause_drawdown_pct: Number(fd.get("pause_drawdown_pct") || 15),
+    tp_on: String(fd.get("tp_on") || "whole_bag"),
+    sl_on: String(fd.get("sl_on") || "whole_bag"),
+    _cap: cap,
+  };
+}
+
+function paintDcaPreview() {
+  const el = document.getElementById("dcaPreview");
+  if (!el) return;
+  const v = dcaFormValues();
+  const fills = v.amount_quote > 0 ? Math.floor(v._cap / v.amount_quote) : 0;
+  const bag = v.tp_on === "whole_bag" ? "average bag" : "each ticket";
+  el.textContent = `$${v.amount_quote} ${v.schedule}, cap $${v._cap} → at most ${fills} fills. Skip if ${v.condition_tf} RSI > ${v.skip_if_rsi_above}. Take profit +${(v.take_profit_pct * 100).toFixed(0)}% from ${bag}.`;
+}
+
+document.getElementById("dcaForm")?.addEventListener("input", paintDcaPreview);
+paintDcaPreview();
 
 document.getElementById("dcaForm").onsubmit = async (e) => {
   e.preventDefault();
   setBusy(true);
   try {
-    const fd = new FormData(e.target);
+    const v = dcaFormValues();
     const body = {
-      symbol: String(fd.get("symbol")),
-      amount_quote: Number(fd.get("amount_quote")),
-      schedule: String(fd.get("schedule") || "daily"),
-      interval_hours: Number(fd.get("interval_hours") || 24),
-      stop_loss_pct: Number(fd.get("stop_loss_pct")) / 100,
-      take_profit_pct: Number(fd.get("take_profit_pct")) / 100,
+      symbol: v.symbol,
+      amount_quote: v.amount_quote,
+      schedule: v.schedule,
+      interval_hours: v.interval_hours,
+      stop_loss_pct: v.stop_loss_pct,
+      take_profit_pct: v.take_profit_pct,
       run_immediately: true,
+      skip_if_rsi_above: v.skip_if_rsi_above,
+      condition_tf: v.condition_tf,
+      pause_drawdown_pct: v.pause_drawdown_pct,
+      tp_on: v.tp_on,
+      sl_on: v.sl_on,
     };
-    await api("/api/dca", { method: "POST", body: JSON.stringify(body) });
-    toast(`DCA started (${body.schedule})`);
+    if (v.max_allocation_usdt) body.max_allocation_usdt = v.max_allocation_usdt;
+    const created = await api("/api/dca", { method: "POST", body: JSON.stringify(body) });
+    const prev = created?.preview?.sentence;
+    toast(prev ? `DCA started — ${prev}` : `DCA started (${body.schedule})`);
     await refreshDca();
     await refresh();
   } catch (err) {
@@ -1843,6 +1995,27 @@ document.getElementById("btnDcaRun").onclick = withBusy(async () => {
   await refresh();
 });
 
+function formatCountdown(iso, active) {
+  if (!active) return "Paused";
+  if (!iso) return "—";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return String(iso).slice(5, 16).replace("T", " ");
+  const ms = t - Date.now();
+  if (ms <= 0) return "Due now";
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  return `Next in ${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+function paintDcaCountdown() {
+  document.querySelectorAll("[data-next-run]").forEach((el) => {
+    const due = formatCountdown(el.dataset.nextRun, el.dataset.active !== "0");
+    el.textContent = due;
+    el.classList.toggle("neg", due === "Due now");
+    el.title = el.dataset.nextRun || "";
+  });
+}
+
 async function refreshDca() {
   const bots = await api("/api/dca").catch(() => []);
   const tb = document.querySelector("#dcaTable tbody");
@@ -1850,13 +2023,20 @@ async function refreshDca() {
   (bots || []).forEach((b) => {
     const tr = document.createElement("tr");
     const sched = b.schedule_label || b.schedule || `${b.interval_hours}h`;
+    const cap = b.spent_cap ?? b.max_allocation_usdt ?? Number(b.amount_quote || 0) * 8;
+    const spent = b.spent ?? b.total_spent ?? 0;
+    const left = b.remaining != null ? b.remaining : Math.max(0, cap - spent);
+    const fills = b.fills_left != null ? b.fills_left : b.amount_quote ? Math.floor(left / b.amount_quote) : 0;
     tr.innerHTML = `<td>${b.id}</td>
       <td>${(b.symbol || "").replace(/\/.*/, "")}</td>
       <td>${money(b.amount_quote)}</td>
       <td>${sched}</td>
-      <td>${b.runs || 0}</td>
-      <td>${money(b.total_spent)}</td>
-      <td>${(b.next_run_at || "").slice(5, 16).replace("T", " ")}</td>
+      <td>${money(spent)} / ${money(cap)}</td>
+      <td>${money(left)}</td>
+      <td class="dca-next" data-next-run="${b.next_run_at || ""}" data-active="${b.active ? 1 : 0}" title="${b.next_run_at || ""}">${formatCountdown(b.next_run_at, b.active)}</td>
+      <td>${fills}</td>
+      <td>${b.last_skip_reason || "—"}</td>
+      <td><span class="chip chip-paper">PAPER</span></td>
       <td>
         <button type="button" class="btn ghost small btn-dca-pause" data-id="${b.id}" data-on="${b.active ? 0 : 1}">${b.active ? "Pause" : "Resume"}</button>
         <button type="button" class="btn ghost small btn-dca-del" data-id="${b.id}">Del</button>
@@ -1876,6 +2056,8 @@ async function refreshDca() {
     });
   });
 }
+
+setInterval(paintDcaCountdown, 30000);
 
 function showMissionDetail() {
   const name = document.getElementById("missionName")?.textContent || "Orion Lumen";

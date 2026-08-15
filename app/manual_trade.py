@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.execute_path import run_buy, run_close
 from app.market import enrich_with_indicators, fetch_tickers
 from app.risk import validate_decision
+from app.timeframe_plan import attach_timeframe_plan, plan_slice
 from app.trade_card import levels, size_from_wallet
 from app.wallet import require_wallet, symbol_list_for_quote
 
@@ -87,6 +88,15 @@ def place_manual_trade(
         slippage_pct=slippage_pct,
     )
     fill_price = detail["entry_price_est"] if action != "close" else price
+    plan = attach_timeframe_plan(
+        {
+            "symbol": symbol,
+            "action": action,
+            "strategy": "manual",
+            "stop_loss_pct": stop_loss_pct,
+            "take_profit_pct": take_profit_pct,
+        }
+    )
     meta = {
         "stop_loss_pct": stop_loss_pct,
         "take_profit_pct": take_profit_pct,
@@ -97,6 +107,7 @@ def place_manual_trade(
         "manual": True,
         "force_paper": force_paper,
         "risk_reward": detail["risk_reward"],
+        **plan_slice(plan),
     }
     if action == "close":
         fill = run_close(
